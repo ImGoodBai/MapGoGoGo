@@ -1,0 +1,624 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  color: #12231f;
+  background: #eef3ee;
+  letter-spacing: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.appShell {
+  min-height: 100vh;
+  padding: 12px;
+}
+
+.topBar {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0 auto 12px;
+  max-width: 1180px;
+}
+
+.brand {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: #15352f;
+  display: flex;
+  gap: 10px;
+  padding: 0;
+  text-align: left;
+}
+
+.brandMark {
+  align-items: center;
+  background: #17453b;
+  border-radius: 8px;
+  color: white;
+  display: inline-flex;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+}
+
+.brand strong,
+.brand small {
+  display: block;
+}
+
+.brand small {
+  color: #58706a;
+  font-size: 12px;
+}
+
+.topBar nav {
+  background: white;
+  border: 1px solid #d5dfda;
+  border-radius: 12px;
+  display: flex;
+  padding: 4px;
+}
+
+.topBar nav button {
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: #4b625c;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.topBar nav button.active {
+  background: #17453b;
+  color: white;
+}
+
+.banner {
+  background: #fff8db;
+  border: 1px solid #ead178;
+  border-radius: 10px;
+  color: #6f5608;
+  margin: 8px auto;
+  max-width: 1180px;
+  padding: 10px 12px;
+}
+
+.errorBanner,
+.inlineError {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.contentGrid,
+.creatorLayout,
+.adminLayout {
+  display: grid;
+  gap: 14px;
+  margin: 0 auto;
+  max-width: 1180px;
+}
+
+.contentGrid {
+  grid-template-columns: minmax(0, 0.85fr) minmax(320px, 1.15fr);
+}
+
+.creatorLayout {
+  grid-template-columns: 380px minmax(0, 1fr);
+}
+
+.adminLayout {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.panel,
+.challengeCard {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #d5dfda;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(20, 46, 39, 0.08);
+}
+
+.heroPanel {
+  min-height: 340px;
+  padding: 34px;
+}
+
+.heroPanel h1,
+.formPanel h1,
+.challengeHeader h1,
+.adminHero h1 {
+  font-size: clamp(30px, 5vw, 56px);
+  line-height: 1.02;
+  margin: 12px 0;
+  max-width: 720px;
+}
+
+.formPanel h1 {
+  font-size: clamp(28px, 4vw, 44px);
+}
+
+.heroPanel p {
+  color: #536b65;
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: 620px;
+}
+
+.eyebrow {
+  color: #1b806d;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heroActions,
+.dockActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.primaryButton,
+.secondaryButton,
+.iconButton {
+  align-items: center;
+  border-radius: 10px;
+  display: inline-flex;
+  font-weight: 750;
+  gap: 8px;
+  justify-content: center;
+  min-height: 42px;
+}
+
+.primaryButton {
+  background: #17453b;
+  border: 1px solid #17453b;
+  color: white;
+  padding: 0 16px;
+}
+
+.secondaryButton,
+.iconButton {
+  background: white;
+  border: 1px solid #cbd8d2;
+  color: #17453b;
+  padding: 0 14px;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.challengeList {
+  display: grid;
+  gap: 10px;
+}
+
+.challengeCard {
+  color: inherit;
+  padding: 18px;
+  text-align: left;
+}
+
+.challengeCard h2 {
+  margin: 10px 0 4px;
+}
+
+.challengeCard p,
+.challengeCard footer {
+  color: #60736d;
+}
+
+.challengeCard footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.statusPill {
+  background: #dff5ed;
+  border-radius: 999px;
+  color: #17624f;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 9px;
+}
+
+.progressLine {
+  background: #dbe4df;
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.progressLine span {
+  background: #20b486;
+  display: block;
+  height: 100%;
+}
+
+.emptyPanel {
+  align-items: center;
+  color: #5c716b;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  min-height: 220px;
+}
+
+.formPanel {
+  padding: 22px;
+}
+
+.formPanel label {
+  color: #405650;
+  display: grid;
+  font-size: 13px;
+  font-weight: 800;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.formPanel input,
+.formPanel select {
+  background: #f8fbf9;
+  border: 1px solid #cdd9d4;
+  border-radius: 10px;
+  color: #12231f;
+  min-height: 42px;
+  padding: 0 12px;
+}
+
+.placePicker {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.placePicker label {
+  margin: 0;
+}
+
+.placeActions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.placeActions .secondaryButton {
+  min-width: 0;
+}
+
+.placeResults {
+  border: 1px solid #d5dfda;
+  border-radius: 8px;
+  display: grid;
+  max-height: 238px;
+  overflow: auto;
+}
+
+.placeResults button {
+  background: white;
+  border: 0;
+  border-bottom: 1px solid #edf2ef;
+  color: #183a33;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.placeResults button:last-child {
+  border-bottom: 0;
+}
+
+.placeResults button.selected {
+  background: #e4f6ef;
+}
+
+.placeResults span,
+.selectedPlace span {
+  color: #647871;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.selectedPlace {
+  background: #f8fbf9;
+  border: 1px solid #cdd9d4;
+  border-radius: 8px;
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+}
+
+.hintBox {
+  background: #edf7f3;
+  border: 1px solid #c9e7dd;
+  border-radius: 10px;
+  color: #31564d;
+  display: grid;
+  gap: 5px;
+  margin: 16px 0;
+  padding: 12px;
+}
+
+.mapSurface {
+  background:
+    linear-gradient(120deg, rgba(23, 69, 59, 0.12), rgba(240, 181, 71, 0.18)),
+    #dce8e2;
+  border: 1px solid #c8d6d0;
+  border-radius: 8px;
+  min-height: 420px;
+  overflow: hidden;
+  position: relative;
+}
+
+.creatorMap,
+.playMap {
+  min-height: calc(100vh - 160px);
+}
+
+.amapContainer {
+  height: 100%;
+  min-height: inherit;
+  width: 100%;
+}
+
+.mockMap {
+  padding: 18px;
+}
+
+.mockGrid {
+  display: grid;
+  gap: 5px;
+  height: 100%;
+  min-height: 360px;
+  place-content: center;
+}
+
+.hex {
+  aspect-ratio: 1.1;
+  background: rgba(36, 58, 52, 0.18);
+  border: 0;
+  clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+  min-width: 15px;
+  transition: 0.15s ease;
+}
+
+.hexUnlocked {
+  background: #28b98d;
+  box-shadow: 0 0 12px rgba(40, 185, 141, 0.42);
+}
+
+.hexMine {
+  background: #f5a524;
+  box-shadow: 0 0 14px rgba(245, 165, 36, 0.58);
+}
+
+.mockEmpty {
+  align-items: center;
+  color: #34534b;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mockPin {
+  background: #ef6f4e;
+  border: 4px solid white;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(80, 40, 18, 0.25);
+  height: 28px;
+  width: 28px;
+}
+
+.mapNotice {
+  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(203, 216, 210, 0.9);
+  border-radius: 999px;
+  bottom: 12px;
+  color: #3f5e56;
+  font-size: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 11px;
+  position: absolute;
+}
+
+.challengeLayout {
+  margin: 0 auto;
+  max-width: 1180px;
+  position: relative;
+}
+
+.challengeHeader {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.challengeHeader h1 {
+  font-size: clamp(24px, 4vw, 42px);
+  margin: 4px 0;
+}
+
+.playHud {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px 0;
+}
+
+.statBlock {
+  background: white;
+  border: 1px solid #d5dfda;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.statBlock strong {
+  display: block;
+  font-size: 24px;
+}
+
+.statBlock span {
+  color: #62756f;
+  font-size: 12px;
+}
+
+.controlDock {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #d5dfda;
+  border-radius: 8px;
+  bottom: 12px;
+  box-shadow: 0 16px 40px rgba(20, 46, 39, 0.14);
+  left: 12px;
+  padding: 12px;
+  position: sticky;
+  right: 12px;
+}
+
+.statusText {
+  align-items: center;
+  color: #35564e;
+  display: flex;
+  gap: 8px;
+}
+
+.leaderboardPanel {
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.leaderboardPanel h2,
+.panel h2 {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.leaderRow,
+.adminChallenge {
+  align-items: center;
+  border-top: 1px solid #edf2ef;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 34px 1fr auto;
+  padding: 10px 0;
+}
+
+.leaderRow em {
+  color: #1e7a64;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.mineRow {
+  color: #9a5c00;
+}
+
+.adminHero {
+  padding: 20px;
+}
+
+.adminStats {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.adminChallenge {
+  grid-template-columns: 1fr;
+}
+
+.adminChallenge span {
+  color: #647871;
+}
+
+.adminWidePanel {
+  grid-column: 1 / -1;
+}
+
+code {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #e1e8e5;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
+@media (max-width: 860px) {
+  .appShell {
+    padding: 10px;
+  }
+
+  .topBar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topBar nav {
+    justify-content: space-between;
+  }
+
+  .topBar nav button {
+    flex: 1;
+  }
+
+  .contentGrid,
+  .creatorLayout,
+  .adminLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .heroPanel {
+    min-height: auto;
+    padding: 22px;
+  }
+
+  .creatorMap,
+  .playMap {
+    min-height: 62vh;
+  }
+
+  .playHud {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dockActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .placeActions {
+    grid-template-columns: 1fr;
+  }
+}
