@@ -6,7 +6,6 @@ import {
   ArrowUp,
   BarChart3,
   Compass,
-  Copy,
   Flag,
   Home,
   Info,
@@ -17,8 +16,10 @@ import {
   Plus,
   Radio,
   RotateCcw,
+  Share2,
   Smartphone,
   Trophy,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { latLngToCell } from "h3-js";
@@ -64,7 +65,54 @@ const defaultPlace: SelectedPlace = {
 const earthRadiusM = 6_371_000;
 
 function pct(value: number) {
-  return `${Math.round(value * 100)}%`;
+  const percent = value * 100;
+  if (percent > 0 && percent < 1) {
+    return `${percent.toFixed(1)}%`;
+  }
+  return `${Math.round(percent)}%`;
+}
+
+function challengeShareUrl(challengeId: string) {
+  return `${window.location.origin}${window.location.pathname}?challenge=${challengeId}`;
+}
+
+function challengeShareText(challenge: Challenge) {
+  return [
+    `我正在参加「${challenge.name}」点亮挑战`,
+    `地点：${challenge.place_name}`,
+    `当前团队进度：${pct(challenge.stats.progress)}，${challenge.stats.participant_count} 人参与`,
+    challengeShareUrl(challenge.id),
+  ].join("\n");
+}
+
+async function copyText(text: string) {
+  if (navigator.clipboard?.writeText && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Continue to the textarea fallback below.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.left = "-9999px";
+  textarea.style.opacity = "0";
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, text.length);
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
 }
 
 function isWeChat() {
@@ -257,6 +305,16 @@ function HomeView({
   onCreate: () => void;
   onOpen: (id: string) => void;
 }) {
+  const [shareMessage, setShareMessage] = useState("");
+  const [shareFallbackText, setShareFallbackText] = useState("");
+
+  async function shareChallenge(challenge: Challenge) {
+    const text = challengeShareText(challenge);
+    const copied = await copyText(text);
+    setShareMessage(copied ? "分享文案已复制。" : "复制失败，可手动复制下面的文案。");
+    setShareFallbackText(copied ? "" : text);
+  }
+
   return (
     <section className="contentGrid">
       <div className="panel heroPanel">
@@ -281,6 +339,8 @@ function HomeView({
         </div>
       </div>
       <div className="challengeList">
+        {shareMessage ? <div className="inlineNotice">{shareMessage}</div> : null}
+        {shareFallbackText ? <pre className="shareFallbackText">{shareFallbackText}</pre> : null}
         {challenges.length === 0 ? (
           <div className="panel emptyPanel">
             <MapPin />
@@ -289,22 +349,31 @@ function HomeView({
           </div>
         ) : (
           challenges.map((challenge) => (
-            <button
+            <article
               key={challenge.id}
               className="challengeCard"
-              onClick={() => onOpen(challenge.id)}
             >
-              <span className="statusPill">{challenge.status}</span>
-              <h2>{challenge.name}</h2>
-              <p>{challenge.place_name}</p>
-              <div className="progressLine">
-                <span style={{ width: pct(challenge.stats.progress) }} />
-              </div>
-              <footer>
-                <span>{pct(challenge.stats.progress)} 完成</span>
-                <span>{challenge.stats.participant_count} 人参与</span>
-              </footer>
-            </button>
+              <button className="challengeCardMain" onClick={() => onOpen(challenge.id)}>
+                <span className="statusPill">{challenge.status}</span>
+                <h2>{challenge.name}</h2>
+                <p>{challenge.place_name}</p>
+                <div className="progressLine">
+                  <span style={{ width: pct(challenge.stats.progress) }} />
+                </div>
+                <footer>
+                  <span>{pct(challenge.stats.progress)} 完成</span>
+                  <span>{challenge.stats.participant_count} 人参与</span>
+                </footer>
+              </button>
+              <button
+                className="cardShareButton"
+                onClick={() => shareChallenge(challenge)}
+                title="复制分享文案"
+                type="button"
+              >
+                <Share2 size={17} />
+              </button>
+            </article>
           ))
         )}
       </div>
@@ -593,6 +662,8 @@ function ChallengeView({
   const [simStepM, setSimStepM] = useState(30);
   const [mapRotationDeg, setMapRotationDeg] = useState(0);
   const [simMessage, setSimMessage] = useState("每步按经纬度移动，默认 30 米。");
+  const [shareNotice, setShareNotice] = useState("");
+  const [shareFallbackText, setShareFallbackText] = useState("");
   const watchRef = useRef<number | null>(null);
   const cellIdSet = useMemo(() => new Set(cells.map((cell) => cell.cell_id)), [cells]);
   const cellKey = useMemo(() => cells.map((cell) => cell.cell_id).join("|"), [cells]);
@@ -644,6 +715,8 @@ function ChallengeView({
     setSimMine(new Set());
     setMapRotationDeg(0);
     setSimMessage("每步按经纬度移动，默认 30 米。");
+    setShareNotice("");
+    setShareFallbackText("");
   }, [challengeId]);
 
   useEffect(() => {
@@ -859,10 +932,12 @@ function ChallengeView({
     );
   }
 
-  function copyLink() {
-    const url = `${window.location.origin}${window.location.pathname}?challenge=${challengeId}`;
-    navigator.clipboard?.writeText(url);
-    setMessage("挑战链接已复制。");
+  async function shareChallenge() {
+    if (!challenge) return;
+    const text = challengeShareText(challenge);
+    const copied = await copyText(text);
+    setShareNotice(copied ? "分享文案已复制。" : "复制失败，可手动复制下面的文案。");
+    setShareFallbackText(copied ? "" : text);
   }
 
   if (!challenge) {
@@ -878,8 +953,13 @@ function ChallengeView({
       : message.includes("已暂停")
         ? "已暂停"
         : "未开始";
-  const progressText = pct(challenge.stats.progress);
-  const remainingCells = Math.max(0, challenge.stats.total_cells - challenge.stats.unlocked_cells);
+  const displayTotalCells = desktopMode ? cells.length : challenge.stats.total_cells;
+  const displayUnlockedCells = desktopMode ? visibleMine.size : challenge.stats.unlocked_cells;
+  const displayProgress = displayTotalCells ? displayUnlockedCells / displayTotalCells : 0;
+  const progressText = pct(desktopMode ? displayProgress : challenge.stats.progress);
+  const progressLabel = desktopMode ? "预览进度" : "团队进度";
+  const unlockedLabel = desktopMode ? "预览点亮" : "已点亮";
+  const remainingCells = Math.max(0, displayTotalCells - displayUnlockedCells);
   const refreshProgress = () => load().catch((err) => setMessage(String(err)));
   const tabs = [
     { key: "stats" as const, label: "数据", icon: BarChart3 },
@@ -925,15 +1005,37 @@ function ChallengeView({
           <button className="mapIconButton" onClick={refreshProgress} title="刷新进度">
             <RotateCcw size={18} />
           </button>
+          <button className="mapIconButton" onClick={shareChallenge} title="复制分享文案">
+            <Share2 size={18} />
+          </button>
         </div>
       </div>
       <div className={`playStatusChip ${permissionHint ? "warning" : ""}`}>
         <Radio size={15} />
         <span>{playStatusLabel}</span>
       </div>
-      <div className="playProgressPill" aria-label="团队进度">
+      <div className="playProgressPill" aria-label={progressLabel}>
         <strong>{progressText}</strong>
       </div>
+      {shareNotice ? (
+        <div className="playShareNotice">
+          <div className="playShareNoticeHeader">
+            <span>{shareNotice}</span>
+            <button
+              className="mapIconButton"
+              onClick={() => {
+                setShareNotice("");
+                setShareFallbackText("");
+              }}
+              title="关闭分享提示"
+              type="button"
+            >
+              <X size={17} />
+            </button>
+          </div>
+          {shareFallbackText ? <pre>{shareFallbackText}</pre> : null}
+        </div>
+      ) : null}
       {activePanel ? (
         <div className="playSheet">
           <header>
@@ -941,7 +1043,7 @@ function ChallengeView({
               <span>{activePanel === "stats" ? "挑战数据" : "挑战榜"}</span>
               <strong>
                 {activePanel === "stats"
-                  ? `${challenge.stats.unlocked_cells}/${challenge.stats.total_cells} 格`
+                  ? `${displayUnlockedCells}/${displayTotalCells} 格`
                   : `${leaderboard.length} 人参与`}
               </strong>
             </div>
@@ -972,11 +1074,11 @@ function ChallengeView({
               <div className="sheetStats">
                 <div>
                   <strong>{progressText}</strong>
-                  <span>团队进度</span>
+                  <span>{progressLabel}</span>
                 </div>
                 <div>
-                  <strong>{challenge.stats.unlocked_cells}</strong>
-                  <span>已点亮</span>
+                  <strong>{displayUnlockedCells}</strong>
+                  <span>{unlockedLabel}</span>
                 </div>
                 <div>
                   <strong>{remainingCells}</strong>
@@ -1038,7 +1140,7 @@ function ChallengeView({
             onRotationChange={setMapRotationDeg}
             onReset={() => resetSimulator(false)}
             onClear={() => resetSimulator(true)}
-            onCopy={copyLink}
+            onCopy={shareChallenge}
           />
         </>
       ) : (
@@ -1081,6 +1183,8 @@ function DesktopSimulatorPanel({
   onClear: () => void;
   onCopy: () => void;
 }) {
+  const previewProgress = cells.length ? simMineCount / cells.length : 0;
+
   return (
     <aside className="panel simulatorPanel">
       <div className="simulatorTitle">
@@ -1100,8 +1204,8 @@ function DesktopSimulatorPanel({
           <span>预览点亮</span>
         </div>
         <div>
-          <strong>{pct(challenge.stats.progress)}</strong>
-          <span>真实进度</span>
+          <strong>{pct(previewProgress)}</strong>
+          <span>预览进度</span>
         </div>
       </div>
       <div className="simulatorStatus">
@@ -1167,8 +1271,8 @@ function DesktopSimulatorPanel({
           清空预览
         </button>
         <button className="secondaryButton" onClick={onCopy}>
-          <Copy size={18} />
-          复制链接
+          <Share2 size={18} />
+          复制分享
         </button>
       </div>
       <p>
