@@ -93,7 +93,7 @@ function cellStyle(
   if (mine.has(cellId)) {
     return {
       fillColor: "#f59e0b",
-      fillOpacity: 0.62,
+      fillOpacity: 0.44,
       strokeColor: currentCell ? "#2563eb" : "#b45309",
       strokeOpacity: currentCell ? 1 : 0.95,
       strokeWeight: currentCell ? 3 : 2,
@@ -103,19 +103,19 @@ function cellStyle(
   if (unlocked.has(cellId)) {
     return {
       fillColor: "#10b981",
-      fillOpacity: 0.46,
+      fillOpacity: 0.32,
       strokeColor: currentCell ? "#2563eb" : "#087f5b",
-      strokeOpacity: currentCell ? 1 : 0.82,
-      strokeWeight: currentCell ? 3 : 1.5,
+      strokeOpacity: currentCell ? 1 : 0.58,
+      strokeWeight: currentCell ? 2.4 : 1.1,
       zIndex: currentCell ? 50 : 28,
     };
   }
   return {
     fillColor: "#dfe9e4",
-    fillOpacity: 0.34,
+    fillOpacity: 0.16,
     strokeColor: currentCell ? "#2563eb" : "#173f36",
-    strokeOpacity: currentCell ? 1 : 0.42,
-    strokeWeight: currentCell ? 3 : 1.4,
+    strokeOpacity: currentCell ? 0.92 : 0.26,
+    strokeWeight: currentCell ? 2.4 : 0.9,
     zIndex: currentCell ? 50 : 20,
   };
 }
@@ -201,10 +201,10 @@ function AmapView({
         center: [challenge.center_lng, challenge.center_lat],
         radius: challenge.radius_m,
         strokeColor: "#0f766e",
-        strokeWeight: 1.5,
-        strokeOpacity: 0.48,
+        strokeWeight: 1,
+        strokeOpacity: 0.26,
         fillColor: "#0f766e",
-        fillOpacity: 0.035,
+        fillOpacity: 0.018,
         zIndex: 8,
       });
       overlaysRef.current.push(circle);

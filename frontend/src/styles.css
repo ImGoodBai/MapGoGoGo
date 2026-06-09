@@ -480,28 +480,27 @@ button {
 
 .mapLegend {
   align-items: center;
-  backdrop-filter: blur(8px);
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(203, 216, 210, 0.92);
+  background: transparent;
+  border: 0;
   border-radius: 8px;
-  color: #314c45;
+  color: rgba(31, 66, 57, 0.78);
   display: flex;
   flex-wrap: wrap;
-  font-size: 12px;
-  gap: 8px;
+  font-size: 11px;
+  gap: 7px;
   left: 10px;
   max-width: calc(100% - 20px);
-  padding: 7px 9px;
+  padding: 0;
   position: absolute;
   top: 10px;
   z-index: 2;
 }
 
 .mapZoomControls {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(203, 216, 210, 0.95);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(203, 216, 210, 0.58);
   border-radius: 10px;
-  box-shadow: 0 8px 20px rgba(20, 46, 39, 0.12);
+  box-shadow: 0 5px 16px rgba(20, 46, 39, 0.08);
   display: grid;
   overflow: hidden;
   position: absolute;
@@ -512,18 +511,18 @@ button {
 
 .mapZoomControls button {
   align-items: center;
-  background: white;
+  background: transparent;
   border: 0;
-  color: #173f36;
+  color: rgba(23, 63, 54, 0.82);
   display: inline-flex;
-  height: 38px;
+  height: 36px;
   justify-content: center;
   padding: 0;
-  width: 38px;
+  width: 36px;
 }
 
 .mapZoomControls button + button {
-  border-top: 1px solid #dce6e1;
+  border-top: 1px solid rgba(220, 230, 225, 0.7);
 }
 
 .mapZoomControls button:active {
@@ -538,31 +537,31 @@ button {
 }
 
 .mapLegend i {
-  border-radius: 4px;
+  border-radius: 3px;
   display: inline-block;
-  height: 12px;
-  width: 12px;
+  height: 10px;
+  width: 10px;
 }
 
 .legendEmpty {
-  background: rgba(248, 251, 249, 0.85);
-  border: 1px solid rgba(39, 73, 66, 0.55);
+  background: rgba(248, 251, 249, 0.3);
+  border: 1px solid rgba(39, 73, 66, 0.32);
 }
 
 .legendTeam {
-  background: rgba(16, 185, 129, 0.58);
-  border: 1px solid #087f5b;
+  background: rgba(16, 185, 129, 0.34);
+  border: 1px solid rgba(8, 127, 91, 0.58);
 }
 
 .legendMine {
-  background: rgba(245, 158, 11, 0.7);
-  border: 1px solid #b45309;
+  background: rgba(245, 158, 11, 0.46);
+  border: 1px solid rgba(180, 83, 9, 0.68);
 }
 
 .legendCurrent {
-  background: #2563eb;
+  background: rgba(37, 99, 235, 0.8);
   border: 2px solid white;
-  box-shadow: 0 0 0 1px #2563eb;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.76);
 }
 
 .challengeShell {
@@ -608,20 +607,20 @@ button {
 
 .playStage .mapLegend {
   left: 12px;
-  max-width: calc(100% - 84px);
-  top: calc(64px + env(safe-area-inset-top));
+  max-width: calc(100% - 76px);
+  top: calc(58px + env(safe-area-inset-top));
 }
 
 .playStage .mapZoomControls {
   right: 12px;
-  top: calc(64px + env(safe-area-inset-top));
+  top: calc(58px + env(safe-area-inset-top));
 }
 
 .playTopBar {
   align-items: center;
   display: grid;
-  gap: 8px;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 6px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   left: 10px;
   position: absolute;
   right: 10px;
@@ -632,54 +631,50 @@ button {
 .mapIconButton {
   align-items: center;
   backdrop-filter: blur(14px);
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(189, 204, 197, 0.95);
-  border-radius: 10px;
-  box-shadow: 0 8px 22px rgba(23, 48, 41, 0.15);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(185, 202, 194, 0.72);
+  border-radius: 9px;
+  box-shadow: 0 5px 16px rgba(23, 48, 41, 0.1);
   color: #173f36;
   display: inline-flex;
-  height: 42px;
+  height: 36px;
   justify-content: center;
   padding: 0;
-  width: 42px;
+  width: 36px;
 }
 
 .mapIconButton.trackingOff {
-  background: #17453b;
-  border-color: #17453b;
+  background: rgba(23, 69, 59, 0.88);
+  border-color: rgba(23, 69, 59, 0.78);
   color: white;
 }
 
 .mapIconButton.trackingOn {
-  background: #f5a524;
-  border-color: #d68700;
+  background: rgba(245, 165, 36, 0.82);
+  border-color: rgba(214, 135, 0, 0.65);
   color: #2d2105;
+}
+
+.mapIconButton.activeInfo {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(23, 69, 59, 0.32);
 }
 
 .playTitle {
   backdrop-filter: blur(16px);
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(189, 204, 197, 0.9);
-  border-radius: 10px;
-  box-shadow: 0 8px 22px rgba(23, 48, 41, 0.13);
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(189, 204, 197, 0.72);
+  border-radius: 9px;
+  box-shadow: 0 5px 16px rgba(23, 48, 41, 0.1);
   display: grid;
-  gap: 2px;
   min-width: 0;
   padding: 7px 10px;
 }
 
-.playTitle span {
-  color: #5d706a;
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .playTitle strong {
   color: #112f28;
-  font-size: 15px;
-  line-height: 1.15;
+  font-size: 14px;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -687,52 +682,17 @@ button {
 
 .playActions {
   display: flex;
-  gap: 6px;
-}
-
-.playPanelTabs {
-  backdrop-filter: blur(18px);
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(189, 204, 197, 0.9);
-  border-radius: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  box-shadow: 0 14px 34px rgba(23, 48, 41, 0.17);
-  display: grid;
-  gap: 4px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  left: 12px;
-  padding: 4px;
-  position: absolute;
-  right: 12px;
-  z-index: 12;
-}
-
-.playPanelTabs button {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: 9px;
-  color: #48615a;
-  display: inline-flex;
   gap: 5px;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 8px;
-}
-
-.playPanelTabs button.selected {
-  background: #17453b;
-  color: white;
 }
 
 .playStatusChip,
 .playProgressPill {
   align-items: center;
   backdrop-filter: blur(14px);
-  background: rgba(255, 255, 255, 0.91);
-  border: 1px solid rgba(189, 204, 197, 0.92);
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(189, 204, 197, 0.66);
   border-radius: 999px;
-  box-shadow: 0 8px 22px rgba(23, 48, 41, 0.14);
+  box-shadow: 0 5px 16px rgba(23, 48, 41, 0.09);
   color: #264b43;
   display: inline-flex;
   gap: 6px;
@@ -741,7 +701,7 @@ button {
 }
 
 .playStatusChip {
-  bottom: calc(68px + env(safe-area-inset-bottom));
+  bottom: calc(20px + env(safe-area-inset-bottom));
   font-size: 12px;
   left: 12px;
   max-width: calc(100% - 142px);
@@ -773,7 +733,7 @@ button {
 }
 
 .playProgressPill {
-  bottom: calc(68px + env(safe-area-inset-bottom));
+  bottom: calc(20px + env(safe-area-inset-bottom));
   padding: 7px 10px;
   right: 12px;
 }
@@ -797,9 +757,9 @@ button {
   bottom: 0;
   box-shadow: 0 -18px 44px rgba(18, 42, 35, 0.22);
   left: 0;
-  max-height: min(44svh, 360px);
+  max-height: min(46svh, 380px);
   overflow: auto;
-  padding: 14px 14px calc(70px + env(safe-area-inset-bottom));
+  padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
   position: absolute;
   right: 0;
   z-index: 9;
@@ -826,6 +786,36 @@ button {
 .playSheet header strong {
   color: #173f36;
   font-size: 18px;
+}
+
+.playSheetTabs {
+  background: #eef4f1;
+  border: 1px solid #d9e4df;
+  border-radius: 10px;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 12px;
+  padding: 4px;
+}
+
+.playSheetTabs button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: #48615a;
+  display: inline-flex;
+  gap: 5px;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 8px;
+}
+
+.playSheetTabs button.selected {
+  background: white;
+  box-shadow: 0 4px 12px rgba(23, 48, 41, 0.08);
+  color: #17453b;
 }
 
 .sheetStats {

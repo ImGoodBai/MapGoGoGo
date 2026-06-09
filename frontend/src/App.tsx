@@ -9,6 +9,7 @@ import {
   Copy,
   Flag,
   Home,
+  Info,
   LocateFixed,
   MapPin,
   Pause,
@@ -51,7 +52,7 @@ type PlaceSuggestion = {
 };
 
 type SimDirection = "north" | "south" | "west" | "east";
-type ChallengePanel = "map" | "stats" | "board";
+type ChallengePanel = "stats" | "board";
 
 const defaultPlace: SelectedPlace = {
   name: "",
@@ -322,7 +323,7 @@ function CreateView({
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [radius, setRadius] = useState(500);
   const [duration, setDuration] = useState(72);
-  const [resolution, setResolution] = useState(10);
+  const [resolution, setResolution] = useState(11);
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState("");
@@ -524,10 +525,10 @@ function CreateView({
           </select>
         </label>
         <label>
-          格子精度
+          格子大小
           <select value={resolution} onChange={(e) => setResolution(Number(e.target.value))}>
-            <option value={10}>稳定优先 res 10</option>
-            <option value={11}>更细格子 res 11</option>
+            <option value={11}>约 30 米，默认</option>
+            <option value={10}>约 75 米，定位容错更强</option>
           </select>
         </label>
         <div className="hintBox">
@@ -581,7 +582,7 @@ function ChallengeView({
   const [gpsPosition, setGpsPosition] = useState<MapPosition | null>(null);
   const [gpsCellId, setGpsCellId] = useState<string | null>(null);
   const [desktopMode, setDesktopMode] = useState(() => isDesktopSimulatorLayout());
-  const [activePanel, setActivePanel] = useState<ChallengePanel>("map");
+  const [activePanel, setActivePanel] = useState<ChallengePanel | null>(null);
   const [simPosition, setSimPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [simMine, setSimMine] = useState<Set<string>>(new Set());
   const [simStepM, setSimStepM] = useState(30);
@@ -632,7 +633,7 @@ function ChallengeView({
   useEffect(() => {
     setGpsPosition(null);
     setGpsCellId(null);
-    setActivePanel("map");
+    setActivePanel(null);
     setSimPosition(null);
     setSimMine(new Set());
     setSimMessage("每步按经纬度移动，默认 30 米。");
@@ -867,7 +868,6 @@ function ChallengeView({
   const remainingCells = Math.max(0, challenge.stats.total_cells - challenge.stats.unlocked_cells);
   const refreshProgress = () => load().catch((err) => setMessage(String(err)));
   const tabs = [
-    { key: "map" as const, label: "地图", icon: MapPin },
     { key: "stats" as const, label: "数据", icon: BarChart3 },
     { key: "board" as const, label: "挑战榜", icon: Trophy },
   ];
@@ -885,47 +885,32 @@ function ChallengeView({
       />
       <div className="playTopBar">
         <button className="mapIconButton" onClick={onBack} title="返回">
-          <ArrowLeft size={20} />
+          <ArrowLeft size={18} />
         </button>
         <div className="playTitle">
-          <span>{challenge.place_name}</span>
           <strong>{challenge.name}</strong>
         </div>
         <div className="playActions">
-          <button className="mapIconButton" onClick={copyLink} title="复制链接">
-            <Copy size={19} />
+          <button
+            className={`mapIconButton ${activePanel ? "activeInfo" : ""}`}
+            onClick={() => setActivePanel((value) => (value ? null : "stats"))}
+            title="挑战信息"
+          >
+            <Info size={18} />
           </button>
           {tracking ? (
             <button className="mapIconButton trackingOn" onClick={stopTracking} title="暂停点亮">
-              <Pause size={19} />
+              <Pause size={18} />
             </button>
           ) : (
             <button className="mapIconButton trackingOff" onClick={startTracking} title="开始点亮">
-              <Play size={19} />
+              <Play size={18} />
             </button>
           )}
           <button className="mapIconButton" onClick={refreshProgress} title="刷新进度">
-            <RotateCcw size={19} />
+            <RotateCcw size={18} />
           </button>
         </div>
-      </div>
-      <div className="playPanelTabs" role="tablist" aria-label="挑战信息">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const selected = activePanel === tab.key;
-          return (
-            <button
-              key={tab.key}
-              className={selected ? "selected" : ""}
-              onClick={() => setActivePanel(tab.key)}
-              role="tab"
-              aria-selected={selected}
-            >
-              <Icon size={16} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
       </div>
       <div className={`playStatusChip ${permissionHint ? "warning" : ""}`}>
         <Radio size={15} />
@@ -935,7 +920,7 @@ function ChallengeView({
         <strong>{progressText}</strong>
         <span>{mineStatLabel} {mineStatCount} 格</span>
       </div>
-      {activePanel !== "map" ? (
+      {activePanel ? (
         <div className="playSheet">
           <header>
             <div>
@@ -946,10 +931,28 @@ function ChallengeView({
                   : `${leaderboard.length} 人参与`}
               </strong>
             </div>
-            <button className="mapIconButton" onClick={() => setActivePanel("map")} title="收起">
+            <button className="mapIconButton" onClick={() => setActivePanel(null)} title="收起">
               <ArrowDown size={18} />
             </button>
           </header>
+          <div className="playSheetTabs" role="tablist" aria-label="挑战信息切换">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const selected = activePanel === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  className={selected ? "selected" : ""}
+                  onClick={() => setActivePanel(tab.key)}
+                  role="tab"
+                  aria-selected={selected}
+                >
+                  <Icon size={15} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
           {activePanel === "stats" ? (
             <div className="sheetStats">
               <div>

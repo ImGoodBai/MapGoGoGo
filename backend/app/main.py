@@ -71,7 +71,7 @@ class ChallengeCreate(BaseModel):
     center_lng: float
     radius_m: int = Field(default=500, ge=MIN_RADIUS_M, le=MAX_RADIUS_M)
     duration_hours: int = Field(default=72, ge=1, le=24 * 14)
-    h3_resolution: int = Field(default=10, ge=8, le=11)
+    h3_resolution: int = Field(default=11, ge=8, le=11)
 
 
 class PositionIn(BaseModel):
