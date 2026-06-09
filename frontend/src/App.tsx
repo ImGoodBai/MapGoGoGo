@@ -58,7 +58,10 @@ function isWeChat() {
 }
 
 function isMobile() {
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return (
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (window.matchMedia?.("(max-width: 860px)").matches && navigator.maxTouchPoints > 0)
+  );
 }
 
 export function App() {
@@ -522,6 +525,7 @@ function ChallengeView({
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
   const [tracking, setTracking] = useState(false);
   const [message, setMessage] = useState("准备开始。保持页面打开，走动后会点亮格子。");
+  const [permissionHint, setPermissionHint] = useState("");
   const watchRef = useRef<number | null>(null);
 
   async function load() {
@@ -553,13 +557,61 @@ function ChallengeView({
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, [tracking]);
 
+  function explainGeoError(err: GeolocationPositionError) {
+    if (err.code === err.PERMISSION_DENIED) {
+      return {
+        message: "定位权限被 Safari 或系统拒绝，页面无法开始记录。",
+        hint:
+          "如果没有看到弹窗，通常是之前拒绝过本站或 Safari 定位被关闭。请到 iPhone 设置 > 隐私与安全性 > 定位服务，确认 Safari 网站允许定位；也可以在 Safari 地址栏左侧的 aA/网站设置里把 map.suishouai.cn 的位置权限改为允许，然后刷新页面再点开始。",
+      };
+    }
+    if (err.code === err.POSITION_UNAVAILABLE) {
+      return {
+        message: "暂时拿不到当前位置。",
+        hint: "请确认手机定位服务已开启，Safari 可以访问位置，并尽量到室外或网络信号更好的位置重试。",
+      };
+    }
+    if (err.code === err.TIMEOUT) {
+      return {
+        message: "定位请求超时。",
+        hint: "请保持页面在前台，等待几秒后重试；如果一直超时，检查 Safari 的定位权限和手机网络。",
+      };
+    }
+    return {
+      message: `定位失败：${err.message}`,
+      hint: "请检查 Safari 和系统定位权限后重试。",
+    };
+  }
+
+  async function checkLocationPermission() {
+    const permissionsApi = (navigator as any).permissions;
+    if (!permissionsApi?.query) return "";
+    try {
+      const result = await permissionsApi.query({ name: "geolocation" as PermissionName });
+      if (result.state === "denied") {
+        return "浏览器显示本站定位权限已被拒绝，请先在 Safari 网站设置或 iPhone 定位服务里改为允许。";
+      }
+      if (result.state === "prompt") {
+        return "浏览器应该会弹出定位授权，请选择允许。";
+      }
+      return "";
+    } catch {
+      return "";
+    }
+  }
+
   async function startTracking() {
     if (!navigator.geolocation) {
       setMessage("当前浏览器不支持定位，请换用手机系统浏览器测试。");
+      setPermissionHint("");
       return;
     }
     setTracking(true);
+    setPermissionHint("");
     setMessage("正在请求定位权限...");
+    checkLocationPermission().then((hint) => {
+      if (hint) setPermissionHint(hint);
+    });
     try {
       if ("wakeLock" in navigator) {
         (navigator as any).wakeLock?.request?.("screen").catch(() => null);
@@ -580,6 +632,7 @@ function ChallengeView({
           setUnlocked((prev) => new Set(prev).add(result.cell_id!));
           setMine((prev) => new Set(prev).add(result.cell_id!));
           if (result.stats) setChallenge((prev) => (prev ? { ...prev, stats: result.stats! } : prev));
+          setPermissionHint("");
           setMessage(`定位正常，精度 ${Math.round(accuracy)} 米。`);
         } else {
           const reasonText =
@@ -594,7 +647,9 @@ function ChallengeView({
         }
       },
       (err) => {
-        setMessage(`定位失败：${err.message}`);
+        const explanation = explainGeoError(err);
+        setMessage(explanation.message);
+        setPermissionHint(explanation.hint);
         setTracking(false);
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
@@ -656,8 +711,9 @@ function ChallengeView({
       <div className="controlDock">
         <div className="statusText">
           <Radio size={16} />
-          {message}
+          <span>{message}</span>
         </div>
+        {permissionHint ? <div className="permissionHint">{permissionHint}</div> : null}
         <div className="dockActions">
           {tracking ? (
             <button className="secondaryButton" onClick={stopTracking}>

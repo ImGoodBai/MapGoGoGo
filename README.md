@@ -34,6 +34,14 @@ uvicorn backend.app.main:app --reload --host 0.0.0.0 --port 8000
 
 注意：桌面本地模拟可以直接用上面的地址。手机真实 GPS 点亮需要 HTTPS 域名或安全上下文；普通局域网 `http://手机访问MacIP:8000` 可能无法申请浏览器定位权限。
 
+iPhone Safari 如果点击开始后直接显示 `User denied Geolocation`，不一定是用户刚刚点了拒绝，也可能是系统或站点权限已经处于拒绝状态。排查顺序：
+
+1. iPhone「设置」->「隐私与安全性」->「定位服务」确认总开关已开启。
+2. iPhone「设置」->「Safari」->「位置」确认不是拒绝。
+3. Safari 打开 `map.suishouai.cn` 后，在地址栏左侧 `aA` / 网站设置里检查位置权限，改为允许或询问。
+4. 刷新页面后重新点击「开始点亮」。
+5. 如果从微信打开，先用右上角菜单在 Safari 中打开，再测试。
+
 开发前端时可单独运行：
 
 ```bash
