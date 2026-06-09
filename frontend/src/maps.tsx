@@ -20,6 +20,7 @@ type MapProps = {
   currentPosition?: MapPosition | null;
   currentCellId?: string | null;
   selectedCenter?: { lat: number; lng: number };
+  selectedRadiusM?: number;
   onCenterChange?: (center: { lat: number; lng: number }) => void;
   onCellClick?: (cellId: string) => void;
   className?: string;
@@ -92,30 +93,30 @@ function cellStyle(
   const currentCell = currentCellId === cellId;
   if (mine.has(cellId)) {
     return {
-      fillColor: "#f59e0b",
-      fillOpacity: 0.44,
-      strokeColor: currentCell ? "#2563eb" : "#b45309",
-      strokeOpacity: currentCell ? 1 : 0.95,
-      strokeWeight: currentCell ? 3 : 2,
-      zIndex: currentCell ? 50 : 34,
+      fillColor: "#ffffff",
+      fillOpacity: currentCell ? 0.04 : 0,
+      strokeColor: "#2563eb",
+      strokeOpacity: currentCell ? 0.78 : 0,
+      strokeWeight: currentCell ? 2 : 0,
+      zIndex: currentCell ? 50 : 32,
     };
   }
   if (unlocked.has(cellId)) {
     return {
-      fillColor: "#10b981",
-      fillOpacity: 0.32,
-      strokeColor: currentCell ? "#2563eb" : "#087f5b",
-      strokeOpacity: currentCell ? 1 : 0.58,
-      strokeWeight: currentCell ? 2.4 : 1.1,
+      fillColor: "#ffffff",
+      fillOpacity: currentCell ? 0.04 : 0,
+      strokeColor: "#2563eb",
+      strokeOpacity: currentCell ? 0.78 : 0,
+      strokeWeight: currentCell ? 2 : 0,
       zIndex: currentCell ? 50 : 28,
     };
   }
   return {
-    fillColor: "#dfe9e4",
-    fillOpacity: 0.16,
+    fillColor: "#173f36",
+    fillOpacity: 0.22,
     strokeColor: currentCell ? "#2563eb" : "#173f36",
-    strokeOpacity: currentCell ? 0.92 : 0.26,
-    strokeWeight: currentCell ? 2.4 : 0.9,
+    strokeOpacity: currentCell ? 0.72 : 0,
+    strokeWeight: currentCell ? 2 : 0,
     zIndex: currentCell ? 50 : 20,
   };
 }
@@ -136,6 +137,7 @@ function AmapView({
   currentPosition,
   currentCellId,
   selectedCenter,
+  selectedRadiusM,
   onCenterChange,
   onCellClick,
   className,
@@ -150,7 +152,7 @@ function AmapView({
 
   useEffect(() => {
     if (!config?.has_amap || !containerRef.current || mapRef.current) return;
-    loadAmap(config, ["AMap.Scale", "AMap.ControlBar"])
+    loadAmap(config, ["AMap.ControlBar"])
       .then((AMap: any) => {
         const center = selectedCenter
           ? [selectedCenter.lng, selectedCenter.lat]
@@ -163,7 +165,6 @@ function AmapView({
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
-        map.addControl(new AMap.Scale());
         map.on("zoomchange", () => setZoom(map.getZoom()));
         map.on("click", (event: any) => {
           onCenterChange?.({ lat: event.lnglat.lat, lng: event.lnglat.lng });
@@ -192,7 +193,7 @@ function AmapView({
     const fitKey = challenge
       ? `${challenge.id}:${cells.length}`
       : selectedCenter
-        ? `center:${selectedCenter.lat.toFixed(6)}:${selectedCenter.lng.toFixed(6)}`
+        ? `center:${selectedCenter.lat.toFixed(6)}:${selectedCenter.lng.toFixed(6)}:${selectedRadiusM || 0}`
         : "";
     const shouldFitView = Boolean(fitKey && fitKeyRef.current !== fitKey);
 
@@ -201,10 +202,10 @@ function AmapView({
         center: [challenge.center_lng, challenge.center_lat],
         radius: challenge.radius_m,
         strokeColor: "#0f766e",
-        strokeWeight: 1,
-        strokeOpacity: 0.26,
+        strokeWeight: 1.2,
+        strokeOpacity: 0.4,
         fillColor: "#0f766e",
-        fillOpacity: 0.018,
+        fillOpacity: 0,
         zIndex: 8,
       });
       overlaysRef.current.push(circle);
@@ -219,17 +220,39 @@ function AmapView({
       });
       overlaysRef.current.push(marker);
       map.add(marker);
+      if (selectedRadiusM) {
+        const range = new AMap.Circle({
+          center: [selectedCenter.lng, selectedCenter.lat],
+          radius: selectedRadiusM,
+          strokeColor: "#0f766e",
+          strokeWeight: 1.5,
+          strokeOpacity: 0.58,
+          fillColor: "#0f766e",
+          fillOpacity: 0.1,
+          zIndex: 8,
+        });
+        overlaysRef.current.push(range);
+        map.add(range);
+      }
       if (shouldFitView) {
         map.setCenter([selectedCenter.lng, selectedCenter.lat]);
+        if (selectedRadiusM && selectedRadiusM >= 1000) {
+          map.setZoom(13);
+        }
       }
     }
     const fitOverlays = [...overlaysRef.current];
     for (const cell of cells) {
       const boundary = safeCellBoundary(cell.cell_id);
       if (!boundary.length) continue;
+      const style = cellStyle(cell.cell_id, unlocked, mine, currentCellId);
+      const hiddenUnlocked =
+        (unlocked.has(cell.cell_id) || mine.has(cell.cell_id)) &&
+        currentCellId !== cell.cell_id;
+      if (hiddenUnlocked) continue;
       const polygon = new AMap.Polygon({
         path: boundary.map(([lat, lng]) => [lng, lat]),
-        ...cellStyle(cell.cell_id, unlocked, mine, currentCellId),
+        ...style,
         cursor: onCellClick ? "pointer" : "default",
       });
       if (onCellClick) {
@@ -268,13 +291,12 @@ function AmapView({
     } else if (shouldFitView) {
       fitKeyRef.current = fitKey;
     }
-  }, [challenge, cells, currentCellId, currentPosition, mapReady, mine, onCellClick, selectedCenter, unlocked]);
+  }, [challenge, cells, currentCellId, currentPosition, mapReady, mine, onCellClick, selectedCenter, selectedRadiusM, unlocked]);
 
   return (
     <div className={`mapSurface ${className || ""}`}>
       <div ref={containerRef} className="amapContainer" />
       <MapZoomControls onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} />
-      {cells.length > 0 ? <MapLegend /> : null}
       {error ? (
         <div className="mapNotice">
           高德地图加载失败，当前可切换到模拟模式继续测试。{error}
@@ -292,6 +314,7 @@ function MockMap({
   currentPosition,
   currentCellId,
   selectedCenter,
+  selectedRadiusM,
   onCenterChange,
   onCellClick,
   className,
@@ -360,32 +383,10 @@ function MockMap({
         当前为模拟地图模式。配置高德 Key 后会自动切换真实地图。
         {cellBounds
           ? ` 范围 ${cellBounds.minLat.toFixed(3)}-${cellBounds.maxLat.toFixed(3)}`
-          : ""}
+          : selectedRadiusM
+            ? ` 半径 ${selectedRadiusM} 米`
+            : ""}
       </div>
-      {cells.length > 0 ? <MapLegend /> : null}
-    </div>
-  );
-}
-
-function MapLegend() {
-  return (
-    <div className="mapLegend" aria-label="格子状态">
-      <span>
-        <i className="legendEmpty" />
-        未点亮
-      </span>
-      <span>
-        <i className="legendTeam" />
-        团队
-      </span>
-      <span>
-        <i className="legendMine" />
-        我的
-      </span>
-      <span>
-        <i className="legendCurrent" />
-        当前位置
-      </span>
     </div>
   );
 }

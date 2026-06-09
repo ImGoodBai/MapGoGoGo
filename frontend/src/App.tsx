@@ -545,6 +545,7 @@ function CreateView({
       <ChallengeMap
         config={config}
         selectedCenter={{ lat: place.lat, lng: place.lng }}
+        selectedRadiusM={radius}
         onCenterChange={(center) =>
           applyPlace({
             name: "地图选点",
@@ -864,6 +865,13 @@ function ChallengeView({
 
   const mineStatCount = desktopMode ? visibleMine.size : mine.size;
   const mineStatLabel = desktopMode ? "预览点亮" : "我的点亮";
+  const playStatusLabel = permissionHint
+    ? "定位需要处理"
+    : tracking
+      ? "点亮中"
+      : message.includes("已暂停")
+        ? "已暂停"
+        : "未开始";
   const progressText = pct(challenge.stats.progress);
   const remainingCells = Math.max(0, challenge.stats.total_cells - challenge.stats.unlocked_cells);
   const refreshProgress = () => load().catch((err) => setMessage(String(err)));
@@ -914,11 +922,10 @@ function ChallengeView({
       </div>
       <div className={`playStatusChip ${permissionHint ? "warning" : ""}`}>
         <Radio size={15} />
-        <span>{permissionHint || message}</span>
+        <span>{playStatusLabel}</span>
       </div>
       <div className="playProgressPill" aria-label="团队进度">
         <strong>{progressText}</strong>
-        <span>{mineStatLabel} {mineStatCount} 格</span>
       </div>
       {activePanel ? (
         <div className="playSheet">
@@ -954,32 +961,42 @@ function ChallengeView({
             })}
           </div>
           {activePanel === "stats" ? (
-            <div className="sheetStats">
-              <div>
-                <strong>{progressText}</strong>
-                <span>团队进度</span>
+            <>
+              <div className="sheetStats">
+                <div>
+                  <strong>{progressText}</strong>
+                  <span>团队进度</span>
+                </div>
+                <div>
+                  <strong>{challenge.stats.unlocked_cells}</strong>
+                  <span>已点亮</span>
+                </div>
+                <div>
+                  <strong>{remainingCells}</strong>
+                  <span>未点亮</span>
+                </div>
+                <div>
+                  <strong>{mineStatCount}</strong>
+                  <span>{mineStatLabel}</span>
+                </div>
+                <div>
+                  <strong>{challenge.stats.participant_count}</strong>
+                  <span>参与者</span>
+                </div>
+                <div>
+                  <strong>{challenge.radius_m}m</strong>
+                  <span>范围半径</span>
+                </div>
               </div>
-              <div>
-                <strong>{challenge.stats.unlocked_cells}</strong>
-                <span>已点亮</span>
+              <div className="helpBox">
+                <strong>怎么点亮</strong>
+                <span>点右上角开始按钮后保持页面在前台，走到遮罩区域内，经过的格子会逐步露出地图。</span>
+                <span>Safari 没弹定位授权时，到 iPhone 设置里的隐私与安全性、定位服务，确认 Safari 网站允许定位。</span>
+                <span>Android 请确认浏览器位置权限和系统定位已开启，弱网或室内漂移时可能暂不计入。</span>
+                {permissionHint ? <em>{permissionHint}</em> : null}
+                <small>{message}</small>
               </div>
-              <div>
-                <strong>{remainingCells}</strong>
-                <span>未点亮</span>
-              </div>
-              <div>
-                <strong>{mineStatCount}</strong>
-                <span>{mineStatLabel}</span>
-              </div>
-              <div>
-                <strong>{challenge.stats.participant_count}</strong>
-                <span>参与者</span>
-              </div>
-              <div>
-                <strong>{challenge.radius_m}m</strong>
-                <span>范围半径</span>
-              </div>
-            </div>
+            </>
           ) : (
             <Leaderboard rows={leaderboard} participantId={participant?.id} showTitle={false} />
           )}

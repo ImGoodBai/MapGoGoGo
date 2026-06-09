@@ -478,24 +478,6 @@ button {
   position: absolute;
 }
 
-.mapLegend {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  color: rgba(31, 66, 57, 0.78);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 11px;
-  gap: 7px;
-  left: 10px;
-  max-width: calc(100% - 20px);
-  padding: 0;
-  position: absolute;
-  top: 10px;
-  z-index: 2;
-}
-
 .mapZoomControls {
   background: rgba(255, 255, 255, 0.62);
   border: 1px solid rgba(203, 216, 210, 0.58);
@@ -527,41 +509,6 @@ button {
 
 .mapZoomControls button:active {
   background: #e8f3ef;
-}
-
-.mapLegend span {
-  align-items: center;
-  display: inline-flex;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.mapLegend i {
-  border-radius: 3px;
-  display: inline-block;
-  height: 10px;
-  width: 10px;
-}
-
-.legendEmpty {
-  background: rgba(248, 251, 249, 0.3);
-  border: 1px solid rgba(39, 73, 66, 0.32);
-}
-
-.legendTeam {
-  background: rgba(16, 185, 129, 0.34);
-  border: 1px solid rgba(8, 127, 91, 0.58);
-}
-
-.legendMine {
-  background: rgba(245, 158, 11, 0.46);
-  border: 1px solid rgba(180, 83, 9, 0.68);
-}
-
-.legendCurrent {
-  background: rgba(37, 99, 235, 0.8);
-  border: 2px solid white;
-  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.76);
 }
 
 .challengeShell {
@@ -603,12 +550,6 @@ button {
   height: 100%;
   min-height: 100%;
   width: 100%;
-}
-
-.playStage .mapLegend {
-  left: 12px;
-  max-width: calc(100% - 76px);
-  top: calc(58px + env(safe-area-inset-top));
 }
 
 .playStage .mapZoomControls {
@@ -734,19 +675,13 @@ button {
 
 .playProgressPill {
   bottom: calc(20px + env(safe-area-inset-bottom));
-  padding: 7px 10px;
+  padding: 7px 11px;
   right: 12px;
 }
 
 .playProgressPill strong {
   color: #0f5e4d;
   font-size: 18px;
-}
-
-.playProgressPill span {
-  color: #556c65;
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .playSheet {
@@ -840,6 +775,38 @@ button {
 .sheetStats span {
   color: #657972;
   font-size: 12px;
+}
+
+.helpBox {
+  background: #f7faf8;
+  border: 1px solid #dce6e1;
+  border-radius: 8px;
+  color: #526a63;
+  display: grid;
+  font-size: 12px;
+  gap: 7px;
+  line-height: 1.5;
+  margin-top: 10px;
+  padding: 12px;
+}
+
+.helpBox strong {
+  color: #173f36;
+  font-size: 13px;
+}
+
+.helpBox em {
+  background: #fff8db;
+  border: 1px solid #ead178;
+  border-radius: 7px;
+  color: #6f5608;
+  font-style: normal;
+  padding: 8px;
+}
+
+.helpBox small {
+  color: #6f827c;
+  font-size: 11px;
 }
 
 .desktopSimulatorLayout {
@@ -1190,12 +1157,6 @@ code {
     min-height: min(58vh, 520px);
   }
 
-  .mapLegend {
-    font-size: 11px;
-    gap: 6px;
-    padding: 6px 8px;
-  }
-
   .creatorMap {
     order: 1;
     min-height: 36vh;
@@ -1224,18 +1185,6 @@ code {
     font-size: 14px;
   }
 
-  .playTopBar {
-    gap: 6px;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-    left: 8px;
-    right: 8px;
-  }
-
-  .mapIconButton {
-    height: 40px;
-    width: 40px;
-  }
-
   .playActions {
     gap: 4px;
   }
@@ -1248,7 +1197,4 @@ code {
     padding: 7px 8px;
   }
 
-  .playProgressPill span {
-    display: none;
-  }
 }
