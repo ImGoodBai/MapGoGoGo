@@ -433,13 +433,13 @@ button {
 }
 
 .hexUnlocked {
-  background: #28b98d;
-  box-shadow: 0 0 12px rgba(40, 185, 141, 0.42);
+  background: #f59e0b;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.42);
 }
 
 .hexMine {
-  background: #f5a524;
-  box-shadow: 0 0 14px rgba(245, 165, 36, 0.58);
+  background: #f59e0b;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.58);
 }
 
 .hexCurrent {

@@ -1087,7 +1087,7 @@ function DesktopSimulatorPanel({
         <Smartphone size={19} />
         <div>
           <strong>桌面测试器</strong>
-          <span>本地模拟，不进入排行榜。</span>
+          <span>本地模拟，刷新会清空。</span>
         </div>
       </div>
       <div className="simulatorStats">
@@ -1172,7 +1172,7 @@ function DesktopSimulatorPanel({
         </button>
       </div>
       <p>
-        手机真实点亮仍使用 GPS；电脑方向键只改经纬度，本地模拟不进入挑战榜。
+        手机真实点亮使用 GPS 并保存到服务器；电脑方向键只做本地预览，不保存、不进入挑战榜，刷新会清空预览轨迹。
       </p>
     </aside>
   );

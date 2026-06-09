@@ -95,9 +95,9 @@ function cellStyle(
   if (mine.has(cellId)) {
     return {
       fillColor: "#f59e0b",
-      fillOpacity: currentCell ? 0.48 : 0.38,
+      fillOpacity: currentCell ? 0.56 : 0.44,
       strokeColor: "#2563eb",
-      strokeOpacity: currentCell ? 0.78 : 0.1,
+      strokeOpacity: currentCell ? 0.78 : 0.14,
       strokeWeight: currentCell ? 2 : 0.6,
       zIndex: currentCell ? 50 : 32,
     };
@@ -105,9 +105,9 @@ function cellStyle(
   if (unlocked.has(cellId)) {
     return {
       fillColor: "#f59e0b",
-      fillOpacity: currentCell ? 0.46 : 0.3,
+      fillOpacity: currentCell ? 0.54 : 0.4,
       strokeColor: "#2563eb",
-      strokeOpacity: currentCell ? 0.78 : 0.08,
+      strokeOpacity: currentCell ? 0.78 : 0.12,
       strokeWeight: currentCell ? 2 : 0.5,
       zIndex: currentCell ? 50 : 28,
     };
@@ -260,10 +260,6 @@ function AmapView({
       const boundary = safeCellBoundary(cell.cell_id);
       if (!boundary.length) continue;
       const style = cellStyle(cell.cell_id, unlocked, mine, currentCellId);
-      const hiddenUnlocked =
-        (unlocked.has(cell.cell_id) || mine.has(cell.cell_id)) &&
-        currentCellId !== cell.cell_id;
-      if (hiddenUnlocked) continue;
       const polygon = new AMap.Polygon({
         path: boundary.map(([lat, lng]) => [lng, lat]),
         ...style,

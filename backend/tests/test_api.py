@@ -95,5 +95,10 @@ def test_position_filters(client: TestClient) -> None:
     assert accepted["map_lat"] == pytest.approx(map_lat)
     assert accepted["map_lng"] == pytest.approx(map_lng)
 
+    refreshed = client.get(f"/api/challenges/{challenge['id']}").json()
+    assert accepted["cell_id"] in {cell["cell_id"] for cell in refreshed["unlocked"]}
+    assert accepted["cell_id"] in {cell["cell_id"] for cell in refreshed["mine"]}
+    assert refreshed["challenge"]["stats"]["unlocked_cells"] == 1
+
     summary = client.get("/api/admin/summary").json()
     assert summary["totals"]["anti_cheat_events"] == 2
