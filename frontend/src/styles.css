@@ -20,7 +20,8 @@ body {
 
 button,
 input,
-select {
+select,
+a {
   font: inherit;
   max-width: 100%;
 }
@@ -85,21 +86,34 @@ button {
   border: 1px solid #d5dfda;
   border-radius: 12px;
   display: flex;
+  gap: 2px;
   padding: 4px;
 }
 
-.topBar nav button {
+.topBar nav button,
+.repoLink {
+  align-items: center;
   background: transparent;
   border: 0;
   border-radius: 9px;
   color: #4b625c;
+  display: inline-flex;
+  gap: 5px;
+  justify-content: center;
   min-height: 34px;
   padding: 0 12px;
+  text-decoration: none;
 }
 
 .topBar nav button.active {
   background: #17453b;
   color: white;
+}
+
+.repoLink {
+  border-left: 1px solid #e1e9e5;
+  border-radius: 0 9px 9px 0;
+  color: #17453b;
 }
 
 .banner {
@@ -299,15 +313,6 @@ button {
   padding: 10px;
   user-select: text;
   white-space: pre-wrap;
-}
-
-.statusPill {
-  background: #dff5ed;
-  border-radius: 999px;
-  color: #17624f;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 5px 9px;
 }
 
 .progressLine {
@@ -981,7 +986,7 @@ button {
 }
 
 .simulatorTitle span,
-.simulatorPanel p,
+.simulatorTips,
 .simulatorStats span,
 .simulatorStatus {
   color: #61746e;
@@ -1096,8 +1101,15 @@ button {
   grid-template-columns: 1fr 1fr;
 }
 
-.simulatorPanel p {
+.simulatorTips {
+  background: #fff8db;
+  border: 1px solid #ead178;
+  border-radius: 8px;
+  color: #6f5608;
+  display: grid;
+  gap: 6px;
   margin: 0;
+  padding: 10px;
 }
 
 .statBlock {
@@ -1200,9 +1212,14 @@ code {
     justify-content: space-between;
   }
 
-  .topBar nav button {
+  .topBar nav button,
+  .repoLink {
     min-height: 32px;
     padding: 0 10px;
+  }
+
+  .repoLink span {
+    display: none;
   }
 
   .brand {
@@ -1278,7 +1295,8 @@ code {
 }
 
 @media (max-width: 390px) {
-  .topBar nav button {
+  .topBar nav button,
+  .repoLink {
     padding: 0 8px;
   }
 

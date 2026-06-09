@@ -7,6 +7,7 @@ import {
   BarChart3,
   Compass,
   Flag,
+  Github,
   Home,
   Info,
   LocateFixed,
@@ -213,8 +214,8 @@ export function App() {
               <Compass size={19} />
             </span>
             <span>
-              <strong>点亮挑战</strong>
-              <small>一起走路点亮这片区域</small>
+              <strong>点亮挑战 (MapGoGoGo)</strong>
+              <small>勾选地图区域，一起点亮</small>
             </span>
           </button>
           <nav>
@@ -225,8 +226,18 @@ export function App() {
               发起
             </button>
             <button className={view === "admin" ? "active" : ""} onClick={() => setView("admin")}>
-              后台
+              管理
             </button>
+            <a
+              className="repoLink"
+              href="https://github.com/ImGoodBai/MapGoGoGo"
+              target="_blank"
+              rel="noreferrer"
+              title="GitHub 项目主页"
+            >
+              <Github size={16} />
+              <span>GitHub</span>
+            </a>
           </nav>
         </header>
       ) : null}
@@ -318,10 +329,10 @@ function HomeView({
   return (
     <section className="contentGrid">
       <div className="panel heroPanel">
-        <span className="eyebrow">MVP Demo</span>
-        <h1>发起一个范围，大家一起点亮。</h1>
+        <span className="eyebrow">点亮城市</span>
+        <h1>勾选一个地图区域，让大家一起来点亮。</h1>
         <p>
-          先用 H5 验证玩法：学校、公园、街区都可以成为挑战。保持页面打开，走过的格子会被点亮。
+          选择学校、公园、街区或任意地点，生成一个可分享的地图挑战。参与者在范围内走动，经过的区域会被点亮。
         </p>
         <div className="heroActions">
           <button className="primaryButton" onClick={onCreate}>
@@ -345,7 +356,7 @@ function HomeView({
           <div className="panel emptyPanel">
             <MapPin />
             <strong>还没有挑战</strong>
-            <span>先发起一个测试挑战。</span>
+            <span>现在可以发起第一个地图挑战。</span>
           </div>
         ) : (
           challenges.map((challenge) => (
@@ -354,7 +365,6 @@ function HomeView({
               className="challengeCard"
             >
               <button className="challengeCardMain" onClick={() => onOpen(challenge.id)}>
-                <span className="statusPill">{challenge.status}</span>
                 <h2>{challenge.name}</h2>
                 <p>{challenge.place_name}</p>
                 <div className="progressLine">
@@ -1191,7 +1201,7 @@ function DesktopSimulatorPanel({
         <Smartphone size={19} />
         <div>
           <strong>桌面测试器</strong>
-          <span>本地模拟，刷新会清空。</span>
+          <span>本地预览，不保存到挑战榜。</span>
         </div>
       </div>
       <div className="simulatorStats">
@@ -1275,9 +1285,10 @@ function DesktopSimulatorPanel({
           复制分享
         </button>
       </div>
-      <p>
-        手机真实点亮使用 GPS 并保存到服务器；电脑方向键只做本地预览，不保存、不进入挑战榜，刷新会清空预览轨迹。
-      </p>
+      <div className="simulatorTips">
+        <span>本地模拟刷新会清空，只用于预览地图点亮效果。</span>
+        <span>真实体验请用手机系统浏览器打开挑战链接，手机 GPS 点亮会保存到服务器。</span>
+      </div>
     </aside>
   );
 }
