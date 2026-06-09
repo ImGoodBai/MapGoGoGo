@@ -32,6 +32,17 @@ type AMapContext = {
   AMap: any;
 };
 
+type CellStyleState = {
+  currentCellId: string | null;
+  mine: Set<string>;
+  unlocked: Set<string>;
+};
+
+type PositionOverlayState = {
+  marker: any;
+  ring: any;
+};
+
 declare global {
   interface Window {
     _AMapSecurityConfig?: { securityJsCode: string };
@@ -126,6 +137,71 @@ function normalizeRotation(value = 0) {
   return ((value % 360) + 360) % 360;
 }
 
+function removeOverlays(map: any, overlays: any[]) {
+  for (const overlay of overlays) {
+    if (!overlay) continue;
+    try {
+      map.remove(overlay);
+    } catch {
+      overlay.setMap?.(null);
+    }
+  }
+}
+
+function applyOverlayOptions(overlay: any, options: Record<string, unknown>) {
+  if (overlay?.setOptions) {
+    overlay.setOptions(options);
+  }
+}
+
+function addChangedCells(previous: Set<string>, next: Set<string>, changed: Set<string>) {
+  for (const cellId of previous) {
+    if (!next.has(cellId)) changed.add(cellId);
+  }
+  for (const cellId of next) {
+    if (!previous.has(cellId)) changed.add(cellId);
+  }
+}
+
+function cloneCellStyleState(
+  unlocked: Set<string>,
+  mine: Set<string>,
+  currentCellId?: string | null
+): CellStyleState {
+  return {
+    currentCellId: currentCellId || null,
+    mine: new Set(mine),
+    unlocked: new Set(unlocked),
+  };
+}
+
+function positionOverlayOptions(currentPosition: MapPosition) {
+  const simulator = currentPosition.mode === "simulator";
+  const color = simulator ? "#2563eb" : "#ef4444";
+  const center = [currentPosition.lng, currentPosition.lat];
+  return {
+    marker: {
+      center,
+      radius: simulator ? 8 : 7,
+      fillColor: color,
+      fillOpacity: 0.95,
+      strokeColor: "#ffffff",
+      strokeWeight: 3,
+      zIndex: 60,
+    },
+    ring: {
+      center,
+      radius: simulator ? 14 : 12,
+      fillColor: color,
+      fillOpacity: 0.16,
+      strokeColor: color,
+      strokeOpacity: 0.5,
+      strokeWeight: 2,
+      zIndex: 58,
+    },
+  };
+}
+
 export function ChallengeMap(props: MapProps) {
   if (props.config?.has_amap) {
     return <AmapView {...props} />;
@@ -150,11 +226,19 @@ function AmapView({
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
-  const overlaysRef = useRef<any[]>([]);
+  const staticOverlaysRef = useRef<any[]>([]);
+  const cellPolygonsRef = useRef<Map<string, any>>(new Map());
+  const previousCellStyleRef = useRef<CellStyleState | null>(null);
+  const positionOverlaysRef = useRef<PositionOverlayState | null>(null);
+  const onCenterChangeRef = useRef(onCenterChange);
+  const onCellClickRef = useRef(onCellClick);
   const fitKeyRef = useRef("");
   const [error, setError] = useState("");
   const [mapReady, setMapReady] = useState(0);
   const [zoom, setZoom] = useState(challenge ? 15 : 13);
+
+  onCenterChangeRef.current = onCenterChange;
+  onCellClickRef.current = onCellClick;
 
   useEffect(() => {
     if (!config?.has_amap || !containerRef.current || mapRef.current) return;
@@ -175,13 +259,13 @@ function AmapView({
         });
         map.on("zoomchange", () => setZoom(map.getZoom()));
         map.on("click", (event: any) => {
-          onCenterChange?.({ lat: event.lnglat.lat, lng: event.lnglat.lng });
+          onCenterChangeRef.current?.({ lat: event.lnglat.lat, lng: event.lnglat.lng });
         });
         mapRef.current = { map, AMap } satisfies AMapContext;
         setMapReady((value) => value + 1);
       })
       .catch((err) => setError(String(err)));
-  }, [challenge, config, onCenterChange, selectedCenter]);
+  }, [challenge, config, selectedCenter]);
 
   function zoomBy(delta: number) {
     const holder = mapRef.current;
@@ -202,8 +286,10 @@ function AmapView({
     const holder = mapRef.current;
     if (!holder) return;
     const { map, AMap } = holder;
-    overlaysRef.current.forEach((overlay) => map.remove(overlay));
-    overlaysRef.current = [];
+    removeOverlays(map, staticOverlaysRef.current);
+    staticOverlaysRef.current = [];
+    cellPolygonsRef.current.clear();
+    previousCellStyleRef.current = null;
     const fitKey = challenge
       ? `${challenge.id}:${cells.length}`
       : selectedCenter
@@ -222,7 +308,7 @@ function AmapView({
         fillOpacity: 0,
         zIndex: 8,
       });
-      overlaysRef.current.push(circle);
+      staticOverlaysRef.current.push(circle);
       map.add(circle);
       if (shouldFitView) {
         map.setCenter([challenge.center_lng, challenge.center_lat]);
@@ -232,7 +318,7 @@ function AmapView({
       const marker = new AMap.Marker({
         position: [selectedCenter.lng, selectedCenter.lat],
       });
-      overlaysRef.current.push(marker);
+      staticOverlaysRef.current.push(marker);
       map.add(marker);
       if (selectedRadiusM) {
         const range = new AMap.Circle({
@@ -245,7 +331,7 @@ function AmapView({
           fillOpacity: 0.1,
           zIndex: 8,
         });
-        overlaysRef.current.push(range);
+        staticOverlaysRef.current.push(range);
         map.add(range);
       }
       if (shouldFitView) {
@@ -255,7 +341,7 @@ function AmapView({
         }
       }
     }
-    const fitOverlays = [...overlaysRef.current];
+    const fitOverlays = [...staticOverlaysRef.current];
     for (const cell of cells) {
       const boundary = safeCellBoundary(cell.cell_id);
       if (!boundary.length) continue;
@@ -266,42 +352,84 @@ function AmapView({
         cursor: onCellClick ? "pointer" : "default",
       });
       if (onCellClick) {
-        polygon.on("click", () => onCellClick(cell.cell_id));
+        polygon.on("click", () => onCellClickRef.current?.(cell.cell_id));
       }
-      overlaysRef.current.push(polygon);
+      cellPolygonsRef.current.set(cell.cell_id, polygon);
+      staticOverlaysRef.current.push(polygon);
       fitOverlays.push(polygon);
       map.add(polygon);
     }
-    if (currentPosition) {
-      const marker = new AMap.CircleMarker({
-        center: [currentPosition.lng, currentPosition.lat],
-        radius: currentPosition.mode === "simulator" ? 8 : 7,
-        fillColor: currentPosition.mode === "simulator" ? "#2563eb" : "#ef4444",
-        fillOpacity: 0.95,
-        strokeColor: "#ffffff",
-        strokeWeight: 3,
-        zIndex: 60,
-      });
-      const ring = new AMap.CircleMarker({
-        center: [currentPosition.lng, currentPosition.lat],
-        radius: currentPosition.mode === "simulator" ? 14 : 12,
-        fillColor: currentPosition.mode === "simulator" ? "#2563eb" : "#ef4444",
-        fillOpacity: 0.16,
-        strokeColor: currentPosition.mode === "simulator" ? "#2563eb" : "#ef4444",
-        strokeOpacity: 0.5,
-        strokeWeight: 2,
-        zIndex: 58,
-      });
-      overlaysRef.current.push(ring, marker);
-      map.add([ring, marker]);
-    }
+    previousCellStyleRef.current = cloneCellStyleState(unlocked, mine, currentCellId);
     if (fitOverlays.length > 1 && map.setFitView && shouldFitView) {
       map.setFitView(fitOverlays, false, [24, 24, 24, 24], challenge?.radius_m && challenge.radius_m > 1000 ? 13 : 15);
       fitKeyRef.current = fitKey;
     } else if (shouldFitView) {
       fitKeyRef.current = fitKey;
     }
-  }, [challenge, cells, currentCellId, currentPosition, mapReady, mine, onCellClick, selectedCenter, selectedRadiusM, unlocked]);
+  }, [
+    cells,
+    challenge?.center_lat,
+    challenge?.center_lng,
+    challenge?.id,
+    challenge?.radius_m,
+    mapReady,
+    selectedCenter?.lat,
+    selectedCenter?.lng,
+    selectedRadiusM,
+  ]);
+
+  useEffect(() => {
+    const polygons = cellPolygonsRef.current;
+    if (!mapRef.current || polygons.size === 0) return;
+    const previous = previousCellStyleRef.current;
+    const next = cloneCellStyleState(unlocked, mine, currentCellId);
+    const changed = new Set<string>();
+
+    if (!previous) {
+      for (const cellId of polygons.keys()) changed.add(cellId);
+    } else {
+      addChangedCells(previous.unlocked, next.unlocked, changed);
+      addChangedCells(previous.mine, next.mine, changed);
+      if (previous.currentCellId) changed.add(previous.currentCellId);
+      if (next.currentCellId) changed.add(next.currentCellId);
+    }
+
+    for (const cellId of changed) {
+      const polygon = polygons.get(cellId);
+      if (!polygon) continue;
+      applyOverlayOptions(polygon, cellStyle(cellId, next.unlocked, next.mine, next.currentCellId));
+    }
+    previousCellStyleRef.current = next;
+  }, [currentCellId, mapReady, mine, unlocked]);
+
+  useEffect(() => {
+    const holder = mapRef.current;
+    if (!holder) return;
+    const { map, AMap } = holder;
+    if (!currentPosition) {
+      const existing = positionOverlaysRef.current;
+      if (existing) {
+        removeOverlays(map, [existing.ring, existing.marker]);
+        positionOverlaysRef.current = null;
+      }
+      return;
+    }
+
+    const options = positionOverlayOptions(currentPosition);
+    const existing = positionOverlaysRef.current;
+    if (!existing) {
+      const ring = new AMap.CircleMarker(options.ring);
+      const marker = new AMap.CircleMarker(options.marker);
+      positionOverlaysRef.current = { ring, marker };
+      map.add([ring, marker]);
+      return;
+    }
+
+    existing.ring.setCenter?.(options.ring.center);
+    existing.marker.setCenter?.(options.marker.center);
+    applyOverlayOptions(existing.ring, options.ring);
+    applyOverlayOptions(existing.marker, options.marker);
+  }, [currentPosition?.lat, currentPosition?.lng, currentPosition?.mode, mapReady]);
 
   return (
     <div className={`mapSurface ${className || ""}`}>
