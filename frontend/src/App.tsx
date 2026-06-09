@@ -20,7 +20,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cellToLatLng, gridDisk, latLngToCell } from "h3-js";
+import { latLngToCell } from "h3-js";
 import { api } from "./api";
 import { ChallengeMap, loadAmap } from "./maps";
 import type { MapPosition } from "./maps";
@@ -51,6 +51,7 @@ type PlaceSuggestion = {
 };
 
 type SimDirection = "north" | "south" | "west" | "east";
+type ChallengePanel = "map" | "stats" | "board";
 
 const defaultPlace: SelectedPlace = {
   name: "",
@@ -58,6 +59,8 @@ const defaultPlace: SelectedPlace = {
   lng: 116.4074,
   source: "map",
 };
+
+const earthRadiusM = 6_371_000;
 
 function pct(value: number) {
   return `${Math.round(value * 100)}%`;
@@ -80,66 +83,32 @@ function isDesktopSimulatorLayout() {
   );
 }
 
-function cellPoint(cellId: string) {
+function safeLatLngToCell(lat: number, lng: number, resolution: number) {
   try {
-    const [lat, lng] = cellToLatLng(cellId);
-    return { lat, lng };
+    return latLngToCell(lat, lng, resolution);
   } catch {
-    return null;
+    return "";
   }
 }
 
-function initialCellForChallenge(challenge: Challenge, cells: ChallengeCell[]) {
-  if (cells.length === 0) return "";
-  const cellIds = new Set(cells.map((cell) => cell.cell_id));
-  try {
-    const centerCell = latLngToCell(
-      challenge.center_lat,
-      challenge.center_lng,
-      challenge.h3_resolution
-    );
-    if (cellIds.has(centerCell)) return centerCell;
-  } catch {
-    // Fall back to nearest stored cell below.
-  }
-  return cells.reduce((best, cell) => {
-    const bestScore =
-      (best.lat - challenge.center_lat) ** 2 + (best.lng - challenge.center_lng) ** 2;
-    const score =
-      (cell.lat - challenge.center_lat) ** 2 + (cell.lng - challenge.center_lng) ** 2;
-    return score < bestScore ? cell : best;
-  }, cells[0]).cell_id;
-}
-
-function neighborInDirection(
-  currentCellId: string,
+function moveByMeters(
+  point: { lat: number; lng: number },
   direction: SimDirection,
-  allowedCells: Set<string>
+  meters: number
 ) {
-  const current = cellPoint(currentCellId);
-  if (!current) return null;
-  const candidates = gridDisk(currentCellId, 1)
-    .filter((cellId) => cellId !== currentCellId && allowedCells.has(cellId))
-    .map((cellId) => {
-      const point = cellPoint(cellId);
-      if (!point) return null;
-      return {
-        cellId,
-        deltaLat: point.lat - current.lat,
-        deltaLng: point.lng - current.lng,
-      };
-    })
-    .filter(Boolean) as { cellId: string; deltaLat: number; deltaLng: number }[];
-  if (candidates.length === 0) return null;
-
-  const scored = candidates.map((item) => {
-    if (direction === "north") return { ...item, score: item.deltaLat };
-    if (direction === "south") return { ...item, score: -item.deltaLat };
-    if (direction === "east") return { ...item, score: item.deltaLng };
-    return { ...item, score: -item.deltaLng };
-  });
-  scored.sort((a, b) => b.score - a.score);
-  return scored[0]?.score > 0 ? scored[0].cellId : null;
+  const jitter = Math.min(3, meters * 0.08);
+  const jitterNorth = (Math.random() * 2 - 1) * jitter;
+  const jitterEast = (Math.random() * 2 - 1) * jitter;
+  const northMeters =
+    (direction === "north" ? meters : direction === "south" ? -meters : 0) + jitterNorth;
+  const eastMeters =
+    (direction === "east" ? meters : direction === "west" ? -meters : 0) + jitterEast;
+  const lat = point.lat + (northMeters / earthRadiusM) * (180 / Math.PI);
+  const lng =
+    point.lng +
+    (eastMeters / (earthRadiusM * Math.cos((point.lat * Math.PI) / 180))) *
+      (180 / Math.PI);
+  return { lat, lng };
 }
 
 export function App() {
@@ -180,49 +149,54 @@ export function App() {
   }
 
   const activeChallenge = challenges.find((item) => item.id === activeChallengeId);
+  const challengePage = view === "challenge";
 
   return (
-    <main className="appShell">
-      <header className="topBar">
-        <button className="brand" onClick={() => setView("home")}>
-          <span className="brandMark">
-            <Compass size={19} />
-          </span>
-          <span>
-            <strong>点亮挑战</strong>
-            <small>一起走路点亮这片区域</small>
-          </span>
-        </button>
-        <nav>
-          <button className={view === "home" ? "active" : ""} onClick={() => setView("home")}>
-            挑战
+    <main className={`appShell ${challengePage ? "challengeShell" : ""}`}>
+      {!challengePage ? (
+        <header className="topBar">
+          <button className="brand" onClick={() => setView("home")}>
+            <span className="brandMark">
+              <Compass size={19} />
+            </span>
+            <span>
+              <strong>点亮挑战</strong>
+              <small>一起走路点亮这片区域</small>
+            </span>
           </button>
-          <button className={view === "create" ? "active" : ""} onClick={() => setView("create")}>
-            发起
-          </button>
-          <button className={view === "admin" ? "active" : ""} onClick={() => setView("admin")}>
-            后台
-          </button>
-        </nav>
-      </header>
+          <nav>
+            <button className={view === "home" ? "active" : ""} onClick={() => setView("home")}>
+              挑战
+            </button>
+            <button className={view === "create" ? "active" : ""} onClick={() => setView("create")}>
+              发起
+            </button>
+            <button className={view === "admin" ? "active" : ""} onClick={() => setView("admin")}>
+              后台
+            </button>
+          </nav>
+        </header>
+      ) : null}
 
-      {error ? <div className="banner errorBanner">{error}</div> : null}
-      {config && !config.has_amap ? (
+      {!challengePage && error ? <div className="banner errorBanner">{error}</div> : null}
+      {!challengePage && config && !config.has_amap ? (
         <div className="banner">
           高德 Key 未配置，当前使用模拟地图模式。业务流程可完整测试，真实地图需配置
           <code>AMAP_KEY</code> 和 <code>AMAP_SECURITY_CODE</code>。
         </div>
       ) : null}
-      {isWeChat() ? (
+      {!challengePage && isWeChat() ? (
         <div className="banner">
           当前在微信内打开。正式点亮建议点右上角，选择在系统浏览器打开。
         </div>
       ) : null}
-      {!isMobile() ? (
+      {!challengePage && !isMobile() ? (
         <div className="banner">
           桌面端适合创建和查看。真实 GPS 点亮请用手机系统浏览器打开。
         </div>
       ) : null}
+
+      {challengePage && error ? <div className="challengeFatal">{error}</div> : null}
 
       {loading ? (
         <section className="panel heroPanel">正在加载挑战...</section>
@@ -607,31 +581,34 @@ function ChallengeView({
   const [gpsPosition, setGpsPosition] = useState<MapPosition | null>(null);
   const [gpsCellId, setGpsCellId] = useState<string | null>(null);
   const [desktopMode, setDesktopMode] = useState(() => isDesktopSimulatorLayout());
-  const [simCellId, setSimCellId] = useState("");
+  const [activePanel, setActivePanel] = useState<ChallengePanel>("map");
+  const [simPosition, setSimPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [simMine, setSimMine] = useState<Set<string>>(new Set());
-  const [simMessage, setSimMessage] = useState("方向键每次移动一个真实 H3 格子。");
+  const [simStepM, setSimStepM] = useState(30);
+  const [simMessage, setSimMessage] = useState("每步按经纬度移动，默认 30 米。");
   const watchRef = useRef<number | null>(null);
   const cellIdSet = useMemo(() => new Set(cells.map((cell) => cell.cell_id)), [cells]);
-  const simInitialCellId = useMemo(
-    () => (challenge ? initialCellForChallenge(challenge, cells) : ""),
-    [challenge, cells]
-  );
+  const cellKey = useMemo(() => cells.map((cell) => cell.cell_id).join("|"), [cells]);
+  const simCellId = useMemo(() => {
+    if (!challenge || !simPosition) return "";
+    return safeLatLngToCell(simPosition.lat, simPosition.lng, challenge.h3_resolution);
+  }, [challenge, simPosition]);
+  const simCellInside = Boolean(simCellId && cellIdSet.has(simCellId));
   const visibleMine = useMemo(() => {
     if (!desktopMode) return mine;
     return simMine;
   }, [desktopMode, mine, simMine]);
   const simulatorPosition = useMemo<MapPosition | null>(() => {
-    if (!desktopMode || !simCellId) return null;
-    const point = cellPoint(simCellId);
-    if (!point) return null;
+    if (!desktopMode || !simPosition) return null;
     return {
-      ...point,
+      lat: simPosition.lat,
+      lng: simPosition.lng,
       mode: "simulator",
       label: "本地模拟位置",
     };
-  }, [desktopMode, simCellId]);
+  }, [desktopMode, simPosition]);
   const mapPosition = simulatorPosition || gpsPosition;
-  const mapCellId = simulatorPosition ? simCellId : gpsCellId;
+  const mapCellId = simulatorPosition ? (simCellInside ? simCellId : null) : gpsCellId;
 
   async function load() {
     const [detail, board] = await Promise.all([
@@ -655,9 +632,10 @@ function ChallengeView({
   useEffect(() => {
     setGpsPosition(null);
     setGpsCellId(null);
-    setSimCellId("");
+    setActivePanel("map");
+    setSimPosition(null);
     setSimMine(new Set());
-    setSimMessage("方向键每次移动一个真实 H3 格子。");
+    setSimMessage("每步按经纬度移动，默认 30 米。");
   }, [challengeId]);
 
   useEffect(() => {
@@ -667,14 +645,20 @@ function ChallengeView({
   }, []);
 
   useEffect(() => {
-    if (!simInitialCellId) return;
-    setSimCellId((prev) => (prev && cellIdSet.has(prev) ? prev : simInitialCellId));
+    if (!challenge || cells.length === 0) return;
+    const center = { lat: challenge.center_lat, lng: challenge.center_lng };
+    const centerCellId = safeLatLngToCell(
+      center.lat,
+      center.lng,
+      challenge.h3_resolution
+    );
+    setSimPosition((prev) => prev || center);
     setSimMine((prev) => {
       const kept = [...prev].filter((cellId) => cellIdSet.has(cellId));
       if (kept.length > 0) return new Set(kept);
-      return new Set([simInitialCellId]);
+      return centerCellId && cellIdSet.has(centerCellId) ? new Set([centerCellId]) : new Set();
     });
-  }, [cellIdSet, simInitialCellId]);
+  }, [challenge, cells.length, cellKey]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -806,44 +790,65 @@ function ChallengeView({
   }
 
   function resetSimulator(clearProgress = false) {
-    if (!simInitialCellId) {
+    if (!challenge) {
       setSimMessage("当前挑战还没有格子，无法模拟。");
       return;
     }
+    const center = { lat: challenge.center_lat, lng: challenge.center_lng };
+    const centerCellId = safeLatLngToCell(
+      center.lat,
+      center.lng,
+      challenge.h3_resolution
+    );
+    const centerInside = Boolean(centerCellId && cellIdSet.has(centerCellId));
     setGpsPosition(null);
     setGpsCellId(null);
-    setSimCellId(simInitialCellId);
+    setSimPosition(center);
     if (clearProgress) {
-      setSimMine(new Set([simInitialCellId]));
+      setSimMine(centerInside ? new Set([centerCellId]) : new Set());
     } else {
-      setSimMine((prev) => new Set(prev).add(simInitialCellId));
+      setSimMine((prev) => {
+        const next = new Set([...prev].filter((cellId) => cellIdSet.has(cellId)));
+        if (centerInside) next.add(centerCellId);
+        return next;
+      });
     }
-    setSimMessage(clearProgress ? "已回到原点，并清空本地模拟轨迹。" : "已回到挑战中心格。");
+    setSimMessage(clearProgress ? "已回到挑战中心，并清空本地模拟轨迹。" : "已回到挑战中心。");
   }
 
   function moveSimulator(direction: SimDirection) {
-    if (!simCellId) {
+    if (!challenge) {
+      setSimMessage("当前挑战还没有加载完成。");
+      return;
+    }
+    const current = simPosition || {
+      lat: challenge.center_lat,
+      lng: challenge.center_lng,
+    };
+    if (!simPosition) {
       resetSimulator();
-      return;
     }
-    const next = neighborInDirection(simCellId, direction, cellIdSet);
-    if (!next) {
-      setSimMessage("已经到挑战边界，这个方向没有可走的格子。");
-      return;
-    }
+    const step = Math.max(1, Math.min(500, Math.round(simStepM || 30)));
+    const next = moveByMeters(current, direction, step);
+    const nextCellId = safeLatLngToCell(next.lat, next.lng, challenge.h3_resolution);
+    const inside = Boolean(nextCellId && cellIdSet.has(nextCellId));
     setGpsPosition(null);
     setGpsCellId(null);
-    setSimCellId(next);
-    setSimMine((prev) => new Set(prev).add(next));
+    setSimPosition(next);
+    if (inside) {
+      setSimMine((prev) => new Set(prev).add(nextCellId));
+    }
     const directionText =
       direction === "north"
-        ? "上"
+        ? "北"
         : direction === "south"
-          ? "下"
+          ? "南"
           : direction === "west"
-            ? "左"
-            : "右";
-    setSimMessage(`已向${directionText}走 1 格，本地模拟点亮 ${simMine.size + (simMine.has(next) ? 0 : 1)} 格。`);
+            ? "西"
+            : "东";
+    setSimMessage(
+      `已向${directionText}移动约 ${step} 米，${inside ? "已进入挑战格。" : "当前位置在挑战范围外，不点亮。"}`
+    );
   }
 
   function copyLink() {
@@ -858,17 +863,16 @@ function ChallengeView({
 
   const mineStatCount = desktopMode ? visibleMine.size : mine.size;
   const mineStatLabel = desktopMode ? "预览点亮" : "我的点亮";
+  const progressText = pct(challenge.stats.progress);
+  const remainingCells = Math.max(0, challenge.stats.total_cells - challenge.stats.unlocked_cells);
+  const refreshProgress = () => load().catch((err) => setMessage(String(err)));
+  const tabs = [
+    { key: "map" as const, label: "地图", icon: MapPin },
+    { key: "stats" as const, label: "数据", icon: BarChart3 },
+    { key: "board" as const, label: "挑战榜", icon: Trophy },
+  ];
   const challengeBody = (
-    <>
-      <div className="challengeHeader">
-        <div>
-          <span className="eyebrow">{challenge.place_name}</span>
-          <h1>{challenge.name}</h1>
-        </div>
-        <button className="iconButton" onClick={copyLink} title="复制分享链接">
-          <Copy size={18} />
-        </button>
-      </div>
+    <div className="playStage">
       <ChallengeMap
         config={config}
         challenge={challenge}
@@ -879,50 +883,106 @@ function ChallengeView({
         currentCellId={mapCellId}
         className="playMap"
       />
-      <div className="playHud">
-        <div className="statBlock">
-          <strong>{pct(challenge.stats.progress)}</strong>
-          <span>团队进度</span>
+      <div className="playTopBar">
+        <button className="mapIconButton" onClick={onBack} title="返回">
+          <ArrowLeft size={20} />
+        </button>
+        <div className="playTitle">
+          <span>{challenge.place_name}</span>
+          <strong>{challenge.name}</strong>
         </div>
-        <div className="statBlock">
-          <strong>{mineStatCount}</strong>
-          <span>{mineStatLabel}</span>
-        </div>
-        <div className="statBlock">
-          <strong>{challenge.stats.participant_count}</strong>
-          <span>参与者</span>
-        </div>
-      </div>
-      <div className="controlDock">
-        <div className="statusText">
-          <Radio size={16} />
-          <span>{message}</span>
-        </div>
-        {permissionHint ? <div className="permissionHint">{permissionHint}</div> : null}
-        <div className="dockActions">
+        <div className="playActions">
+          <button className="mapIconButton" onClick={copyLink} title="复制链接">
+            <Copy size={19} />
+          </button>
           {tracking ? (
-            <button className="secondaryButton" onClick={stopTracking}>
-              <Pause size={18} />
-              暂停
+            <button className="mapIconButton trackingOn" onClick={stopTracking} title="暂停点亮">
+              <Pause size={19} />
             </button>
           ) : (
-            <button className="primaryButton" onClick={startTracking}>
-              <Play size={18} />
-              开始点亮
+            <button className="mapIconButton trackingOff" onClick={startTracking} title="开始点亮">
+              <Play size={19} />
             </button>
           )}
-          <button className="secondaryButton" onClick={onBack}>
-            <Compass size={18} />
-            挑战列表
-          </button>
-          <button className="secondaryButton" onClick={() => load().catch((err) => setMessage(String(err)))}>
-            <RotateCcw size={18} />
-            刷新进度
+          <button className="mapIconButton" onClick={refreshProgress} title="刷新进度">
+            <RotateCcw size={19} />
           </button>
         </div>
       </div>
-      <Leaderboard rows={leaderboard} participantId={participant?.id} />
-    </>
+      <div className="playPanelTabs" role="tablist" aria-label="挑战信息">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const selected = activePanel === tab.key;
+          return (
+            <button
+              key={tab.key}
+              className={selected ? "selected" : ""}
+              onClick={() => setActivePanel(tab.key)}
+              role="tab"
+              aria-selected={selected}
+            >
+              <Icon size={16} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className={`playStatusChip ${permissionHint ? "warning" : ""}`}>
+        <Radio size={15} />
+        <span>{permissionHint || message}</span>
+      </div>
+      <div className="playProgressPill" aria-label="团队进度">
+        <strong>{progressText}</strong>
+        <span>{mineStatLabel} {mineStatCount} 格</span>
+      </div>
+      {activePanel !== "map" ? (
+        <div className="playSheet">
+          <header>
+            <div>
+              <span>{activePanel === "stats" ? "挑战数据" : "挑战榜"}</span>
+              <strong>
+                {activePanel === "stats"
+                  ? `${challenge.stats.unlocked_cells}/${challenge.stats.total_cells} 格`
+                  : `${leaderboard.length} 人参与`}
+              </strong>
+            </div>
+            <button className="mapIconButton" onClick={() => setActivePanel("map")} title="收起">
+              <ArrowDown size={18} />
+            </button>
+          </header>
+          {activePanel === "stats" ? (
+            <div className="sheetStats">
+              <div>
+                <strong>{progressText}</strong>
+                <span>团队进度</span>
+              </div>
+              <div>
+                <strong>{challenge.stats.unlocked_cells}</strong>
+                <span>已点亮</span>
+              </div>
+              <div>
+                <strong>{remainingCells}</strong>
+                <span>未点亮</span>
+              </div>
+              <div>
+                <strong>{mineStatCount}</strong>
+                <span>{mineStatLabel}</span>
+              </div>
+              <div>
+                <strong>{challenge.stats.participant_count}</strong>
+                <span>参与者</span>
+              </div>
+              <div>
+                <strong>{challenge.radius_m}m</strong>
+                <span>范围半径</span>
+              </div>
+            </div>
+          ) : (
+            <Leaderboard rows={leaderboard} participantId={participant?.id} showTitle={false} />
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 
   return (
@@ -940,9 +1000,13 @@ function ChallengeView({
             challenge={challenge}
             cells={cells}
             simCellId={simCellId}
+            simPosition={simPosition}
+            simCellInside={simCellInside}
             simMineCount={simMine.size}
+            stepM={simStepM}
             message={simMessage}
             onMove={moveSimulator}
+            onStepChange={setSimStepM}
             onReset={() => resetSimulator(false)}
             onClear={() => resetSimulator(true)}
             onCopy={copyLink}
@@ -959,9 +1023,13 @@ function DesktopSimulatorPanel({
   challenge,
   cells,
   simCellId,
+  simPosition,
+  simCellInside,
   simMineCount,
+  stepM,
   message,
   onMove,
+  onStepChange,
   onReset,
   onClear,
   onCopy,
@@ -969,9 +1037,13 @@ function DesktopSimulatorPanel({
   challenge: Challenge;
   cells: ChallengeCell[];
   simCellId: string;
+  simPosition: { lat: number; lng: number } | null;
+  simCellInside: boolean;
   simMineCount: number;
+  stepM: number;
   message: string;
   onMove: (direction: SimDirection) => void;
+  onStepChange: (meters: number) => void;
   onReset: () => void;
   onClear: () => void;
   onCopy: () => void;
@@ -1001,22 +1073,44 @@ function DesktopSimulatorPanel({
       </div>
       <div className="simulatorStatus">
         <span>{message}</span>
-        <code>{simCellId || "未进入格子"}</code>
+        <code>{simCellInside ? simCellId : simCellId ? "范围外" : "未进入格子"}</code>
+      </div>
+      <label className="simStepField">
+        每步距离
+        <span>
+          <input
+            type="number"
+            min={1}
+            max={500}
+            step={1}
+            value={stepM}
+            onChange={(event) => onStepChange(Number(event.target.value))}
+          />
+          米
+        </span>
+      </label>
+      <div className="simPositionReadout">
+        <span>当前位置</span>
+        <strong>
+          {simPosition
+            ? `${simPosition.lat.toFixed(6)}, ${simPosition.lng.toFixed(6)}`
+            : `${challenge.center_lat.toFixed(6)}, ${challenge.center_lng.toFixed(6)}`}
+        </strong>
       </div>
       <div className="dpad" aria-label="模拟移动方向">
-        <button className="iconButton" onClick={() => onMove("north")} title="向上走一格">
+        <button className="iconButton" onClick={() => onMove("north")} title="向北移动">
           <ArrowUp size={20} />
         </button>
-        <button className="iconButton" onClick={() => onMove("west")} title="向左走一格">
+        <button className="iconButton" onClick={() => onMove("west")} title="向西移动">
           <ArrowLeft size={20} />
         </button>
-        <button className="iconButton dpadHome" onClick={onReset} title="回到中心格">
+        <button className="iconButton dpadHome" onClick={onReset} title="回到挑战中心">
           <Home size={20} />
         </button>
-        <button className="iconButton" onClick={() => onMove("east")} title="向右走一格">
+        <button className="iconButton" onClick={() => onMove("east")} title="向东移动">
           <ArrowRight size={20} />
         </button>
-        <button className="iconButton" onClick={() => onMove("south")} title="向下走一格">
+        <button className="iconButton" onClick={() => onMove("south")} title="向南移动">
           <ArrowDown size={20} />
         </button>
       </div>
@@ -1031,7 +1125,7 @@ function DesktopSimulatorPanel({
         </button>
       </div>
       <p>
-        手机真实点亮仍使用 GPS；电脑方向键只验证格子边界、点亮反馈和页面布局。
+        手机真实点亮仍使用 GPS；电脑方向键只改经纬度，本地模拟不进入挑战榜。
       </p>
     </aside>
   );
@@ -1040,16 +1134,20 @@ function DesktopSimulatorPanel({
 function Leaderboard({
   rows,
   participantId,
+  showTitle = true,
 }: {
   rows: LeaderboardRow[];
   participantId?: string;
+  showTitle?: boolean;
 }) {
   return (
-    <aside className="panel leaderboardPanel">
-      <h2>
-        <Trophy size={18} />
-        贡献榜
-      </h2>
+    <aside className="leaderboardPanel">
+      {showTitle ? (
+        <h2>
+          <Trophy size={18} />
+          挑战榜
+        </h2>
+      ) : null}
       {rows.length === 0 ? (
         <p>还没人点亮，来当第一个。</p>
       ) : (

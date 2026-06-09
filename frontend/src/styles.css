@@ -155,7 +155,6 @@ button {
 
 .heroPanel h1,
 .formPanel h1,
-.challengeHeader h1,
 .adminHero h1 {
   font-size: clamp(30px, 5vw, 56px);
   line-height: 1.02;
@@ -348,9 +347,7 @@ button {
 
 .placeResults strong,
 .selectedPlace strong,
-.hintBox span,
-.permissionHint,
-.statusText span {
+.hintBox span {
   overflow-wrap: anywhere;
 }
 
@@ -568,19 +565,303 @@ button {
   box-shadow: 0 0 0 1px #2563eb;
 }
 
+.challengeShell {
+  background: #dce7df;
+  min-height: 100svh;
+  padding: 0;
+}
+
+.challengeFatal {
+  background: #fee2e2;
+  color: #991b1b;
+  left: 12px;
+  padding: 10px 12px;
+  position: fixed;
+  right: 12px;
+  top: 12px;
+  z-index: 20;
+}
+
 .challengeLayout {
-  margin: 0 auto;
-  max-width: 1180px;
+  height: 100svh;
+  margin: 0;
+  max-width: none;
+  overflow: hidden;
   position: relative;
+}
+
+.playStage {
+  background: #dce7df;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.playStage .playMap {
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  min-height: 100%;
+  width: 100%;
+}
+
+.playStage .mapLegend {
+  left: 12px;
+  max-width: calc(100% - 84px);
+  top: calc(64px + env(safe-area-inset-top));
+}
+
+.playStage .mapZoomControls {
+  right: 12px;
+  top: calc(64px + env(safe-area-inset-top));
+}
+
+.playTopBar {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  left: 10px;
+  position: absolute;
+  right: 10px;
+  top: calc(10px + env(safe-area-inset-top));
+  z-index: 7;
+}
+
+.mapIconButton {
+  align-items: center;
+  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(189, 204, 197, 0.95);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(23, 48, 41, 0.15);
+  color: #173f36;
+  display: inline-flex;
+  height: 42px;
+  justify-content: center;
+  padding: 0;
+  width: 42px;
+}
+
+.mapIconButton.trackingOff {
+  background: #17453b;
+  border-color: #17453b;
+  color: white;
+}
+
+.mapIconButton.trackingOn {
+  background: #f5a524;
+  border-color: #d68700;
+  color: #2d2105;
+}
+
+.playTitle {
+  backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(189, 204, 197, 0.9);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(23, 48, 41, 0.13);
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 10px;
+}
+
+.playTitle span {
+  color: #5d706a;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playTitle strong {
+  color: #112f28;
+  font-size: 15px;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playActions {
+  display: flex;
+  gap: 6px;
+}
+
+.playPanelTabs {
+  backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(189, 204, 197, 0.9);
+  border-radius: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  box-shadow: 0 14px 34px rgba(23, 48, 41, 0.17);
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  left: 12px;
+  padding: 4px;
+  position: absolute;
+  right: 12px;
+  z-index: 12;
+}
+
+.playPanelTabs button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: #48615a;
+  display: inline-flex;
+  gap: 5px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 8px;
+}
+
+.playPanelTabs button.selected {
+  background: #17453b;
+  color: white;
+}
+
+.playStatusChip,
+.playProgressPill {
+  align-items: center;
+  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.91);
+  border: 1px solid rgba(189, 204, 197, 0.92);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(23, 48, 41, 0.14);
+  color: #264b43;
+  display: inline-flex;
+  gap: 6px;
+  position: absolute;
+  z-index: 6;
+}
+
+.playStatusChip {
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  left: 12px;
+  max-width: calc(100% - 142px);
+  padding: 8px 10px;
+}
+
+.playStatusChip.warning {
+  background: rgba(255, 248, 219, 0.95);
+  border-color: #ead178;
+  border-radius: 10px;
+  max-height: 118px;
+  max-width: calc(100% - 24px);
+  overflow: auto;
+  color: #6f5608;
+}
+
+.playStatusChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playStatusChip.warning span {
+  line-height: 1.45;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.playProgressPill {
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  padding: 7px 10px;
+  right: 12px;
+}
+
+.playProgressPill strong {
+  color: #0f5e4d;
+  font-size: 18px;
+}
+
+.playProgressPill span {
+  color: #556c65;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.playSheet {
+  backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(189, 204, 197, 0.95);
+  border-radius: 14px 14px 0 0;
+  bottom: 0;
+  box-shadow: 0 -18px 44px rgba(18, 42, 35, 0.22);
+  left: 0;
+  max-height: min(44svh, 360px);
+  overflow: auto;
+  padding: 14px 14px calc(70px + env(safe-area-inset-bottom));
+  position: absolute;
+  right: 0;
+  z-index: 9;
+}
+
+.playSheet header {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.playSheet header > div {
+  display: grid;
+  gap: 3px;
+}
+
+.playSheet header span {
+  color: #61746e;
+  font-size: 12px;
+}
+
+.playSheet header strong {
+  color: #173f36;
+  font-size: 18px;
+}
+
+.sheetStats {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sheetStats div {
+  background: #f7faf8;
+  border: 1px solid #dce6e1;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.sheetStats strong {
+  color: #142f29;
+  display: block;
+  font-size: 22px;
+}
+
+.sheetStats span {
+  color: #657972;
+  font-size: 12px;
 }
 
 .desktopSimulatorLayout {
   align-items: start;
+  background: #e8eee9;
   display: grid;
   gap: 18px;
   grid-template-columns: minmax(360px, 430px) minmax(280px, 360px);
   justify-content: center;
-  max-width: 860px;
+  min-height: 100svh;
+  overflow: auto;
+  padding: 18px;
 }
 
 .phonePreview {
@@ -617,26 +898,8 @@ button {
 .phoneScreen {
   background: #eef3ee;
   border-radius: 22px;
-  max-height: calc(100vh - 108px);
-  overflow: auto;
-  padding: 10px;
-}
-
-.phoneScreen .challengeHeader {
-  margin-bottom: 8px;
-}
-
-.phoneScreen .challengeHeader h1 {
-  font-size: 22px;
-  line-height: 1.12;
-}
-
-.phoneScreen .playMap {
-  min-height: 390px;
-}
-
-.phoneScreen .leaderboardPanel {
-  margin-bottom: 0;
+  height: min(760px, calc(100svh - 74px));
+  overflow: hidden;
 }
 
 .simulatorPanel {
@@ -698,6 +961,53 @@ button {
   overflow-wrap: anywhere;
 }
 
+.simStepField {
+  align-items: center;
+  color: #405650;
+  display: flex;
+  font-size: 13px;
+  font-weight: 800;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.simStepField span {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.simStepField input {
+  background: #f8fbf9;
+  border: 1px solid #cdd9d4;
+  border-radius: 8px;
+  color: #12231f;
+  height: 38px;
+  padding: 0 8px;
+  min-width: 0;
+  width: 96px;
+}
+
+.simPositionReadout {
+  background: #f8fbf9;
+  border: 1px solid #d8e3de;
+  border-radius: 8px;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+}
+
+.simPositionReadout span {
+  color: #61746e;
+  font-size: 12px;
+}
+
+.simPositionReadout strong {
+  color: #173f36;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .dpad {
   display: grid;
   gap: 8px;
@@ -731,31 +1041,6 @@ button {
   margin: 0;
 }
 
-.challengeHeader {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.challengeHeader > div {
-  min-width: 0;
-}
-
-.challengeHeader h1 {
-  font-size: clamp(24px, 4vw, 42px);
-  margin: 4px 0;
-  overflow-wrap: anywhere;
-}
-
-.playHud {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 10px 0;
-}
-
 .statBlock {
   background: white;
   border: 1px solid #d5dfda;
@@ -773,50 +1058,17 @@ button {
   font-size: 12px;
 }
 
-.controlDock {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #d5dfda;
-  border-radius: 8px;
-  box-shadow: 0 16px 40px rgba(20, 46, 39, 0.14);
-  margin-top: 10px;
-  padding: 12px;
-}
-
-.statusText {
-  align-items: flex-start;
-  color: #35564e;
-  display: flex;
-  gap: 8px;
-  line-height: 1.45;
-}
-
-.statusText svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
-.permissionHint {
-  background: #fff8db;
-  border: 1px solid #ead178;
-  border-radius: 8px;
-  color: #6f5608;
-  font-size: 13px;
-  line-height: 1.45;
-  margin-top: 10px;
-  padding: 10px;
-}
-
-.leaderboardPanel {
-  margin-top: 12px;
-  padding: 16px;
-}
-
 .leaderboardPanel h2,
 .panel h2 {
   align-items: center;
   display: flex;
   gap: 8px;
   margin: 0 0 12px;
+}
+
+.leaderboardPanel p {
+  color: #61746e;
+  margin: 0;
 }
 
 .leaderRow,
@@ -872,6 +1124,10 @@ code {
   .appShell {
     padding: 8px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .challengeShell {
+    padding: 0;
   }
 
   .topBar {
@@ -940,8 +1196,7 @@ code {
     order: 2;
   }
 
-  .creatorMap,
-  .playMap {
+  .creatorMap {
     min-height: min(58vh, 520px);
   }
 
@@ -956,24 +1211,6 @@ code {
     min-height: 36vh;
   }
 
-  .challengeHeader {
-    align-items: flex-start;
-  }
-
-  .challengeHeader h1 {
-    font-size: 24px;
-    line-height: 1.12;
-  }
-
-  .playMap {
-    min-height: calc(100svh - 330px);
-    max-height: 520px;
-  }
-
-  .playHud {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .statBlock {
     padding: 9px;
   }
@@ -982,30 +1219,8 @@ code {
     font-size: 21px;
   }
 
-  .dockActions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    margin-top: 12px;
-  }
-
   .placeActions {
     grid-template-columns: 1fr;
-  }
-
-  .controlDock {
-    border-radius: 10px;
-    margin-top: 10px;
-    padding: 10px;
-  }
-
-  .controlDock .primaryButton,
-  .controlDock .secondaryButton {
-    min-height: 44px;
-    padding: 0 10px;
-  }
-
-  .leaderboardPanel {
-    margin-bottom: 8px;
   }
 }
 
@@ -1019,7 +1234,31 @@ code {
     font-size: 14px;
   }
 
-  .dockActions {
-    grid-template-columns: 1fr;
+  .playTopBar {
+    gap: 6px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    left: 8px;
+    right: 8px;
+  }
+
+  .mapIconButton {
+    height: 40px;
+    width: 40px;
+  }
+
+  .playActions {
+    gap: 4px;
+  }
+
+  .playStatusChip {
+    max-width: calc(100% - 126px);
+  }
+
+  .playProgressPill {
+    padding: 7px 8px;
+  }
+
+  .playProgressPill span {
+    display: none;
   }
 }
