@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AMapLoader from "@amap/amap-jsapi-loader";
+import { cellToBoundary } from "h3-js";
+import { Minus, Plus } from "lucide-react";
 import type { AppConfig, Challenge, ChallengeCell } from "./types";
+
+export type MapPosition = {
+  lat: number;
+  lng: number;
+  mode: "gps" | "simulator";
+  label?: string;
+};
 
 type MapProps = {
   config: AppConfig | null;
@@ -8,6 +17,8 @@ type MapProps = {
   cells?: ChallengeCell[];
   unlocked?: Set<string>;
   mine?: Set<string>;
+  currentPosition?: MapPosition | null;
+  currentCellId?: string | null;
   selectedCenter?: { lat: number; lng: number };
   onCenterChange?: (center: { lat: number; lng: number }) => void;
   onCellClick?: (cellId: string) => void;
@@ -48,17 +59,65 @@ export function loadAmap(config: AppConfig | null, plugins: string[] = []) {
 
 function bounds(cells: ChallengeCell[]) {
   if (cells.length === 0) return null;
-  let minLat = cells[0].lat;
-  let maxLat = cells[0].lat;
-  let minLng = cells[0].lng;
-  let maxLng = cells[0].lng;
+  let minLat = Number.POSITIVE_INFINITY;
+  let maxLat = Number.NEGATIVE_INFINITY;
+  let minLng = Number.POSITIVE_INFINITY;
+  let maxLng = Number.NEGATIVE_INFINITY;
   for (const cell of cells) {
-    minLat = Math.min(minLat, cell.lat);
-    maxLat = Math.max(maxLat, cell.lat);
-    minLng = Math.min(minLng, cell.lng);
-    maxLng = Math.max(maxLng, cell.lng);
+    for (const [lat, lng] of safeCellBoundary(cell.cell_id)) {
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+      minLng = Math.min(minLng, lng);
+      maxLng = Math.max(maxLng, lng);
+    }
   }
+  if (!Number.isFinite(minLat)) return null;
   return { minLat, maxLat, minLng, maxLng };
+}
+
+function safeCellBoundary(cellId: string) {
+  try {
+    return cellToBoundary(cellId);
+  } catch {
+    return [];
+  }
+}
+
+function cellStyle(
+  cellId: string,
+  unlocked: Set<string>,
+  mine: Set<string>,
+  currentCellId?: string | null
+) {
+  const currentCell = currentCellId === cellId;
+  if (mine.has(cellId)) {
+    return {
+      fillColor: "#f59e0b",
+      fillOpacity: 0.62,
+      strokeColor: currentCell ? "#2563eb" : "#b45309",
+      strokeOpacity: currentCell ? 1 : 0.95,
+      strokeWeight: currentCell ? 3 : 2,
+      zIndex: currentCell ? 50 : 34,
+    };
+  }
+  if (unlocked.has(cellId)) {
+    return {
+      fillColor: "#10b981",
+      fillOpacity: 0.46,
+      strokeColor: currentCell ? "#2563eb" : "#087f5b",
+      strokeOpacity: currentCell ? 1 : 0.82,
+      strokeWeight: currentCell ? 3 : 1.5,
+      zIndex: currentCell ? 50 : 28,
+    };
+  }
+  return {
+    fillColor: "#dfe9e4",
+    fillOpacity: 0.34,
+    strokeColor: currentCell ? "#2563eb" : "#173f36",
+    strokeOpacity: currentCell ? 1 : 0.42,
+    strokeWeight: currentCell ? 3 : 1.4,
+    zIndex: currentCell ? 50 : 20,
+  };
 }
 
 export function ChallengeMap(props: MapProps) {
@@ -74,14 +133,20 @@ function AmapView({
   cells = [],
   unlocked = new Set(),
   mine = new Set(),
+  currentPosition,
+  currentCellId,
   selectedCenter,
   onCenterChange,
+  onCellClick,
   className,
 }: MapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const overlaysRef = useRef<any[]>([]);
+  const fitKeyRef = useRef("");
   const [error, setError] = useState("");
+  const [mapReady, setMapReady] = useState(0);
+  const [zoom, setZoom] = useState(challenge ? 15 : 13);
 
   useEffect(() => {
     if (!config?.has_amap || !containerRef.current || mapRef.current) return;
@@ -93,19 +158,30 @@ function AmapView({
             ? [challenge.center_lng, challenge.center_lat]
             : [116.4074, 39.9042];
         const map = new AMap.Map(containerRef.current, {
-          zoom: challenge ? 15 : 13,
+          zoom,
           center,
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
         map.addControl(new AMap.Scale());
+        map.on("zoomchange", () => setZoom(map.getZoom()));
         map.on("click", (event: any) => {
           onCenterChange?.({ lat: event.lnglat.lat, lng: event.lnglat.lng });
         });
         mapRef.current = { map, AMap } satisfies AMapContext;
+        setMapReady((value) => value + 1);
       })
       .catch((err) => setError(String(err)));
   }, [challenge, config, onCenterChange, selectedCenter]);
+
+  function zoomBy(delta: number) {
+    const holder = mapRef.current;
+    if (!holder) return;
+    const { map } = holder;
+    const nextZoom = Math.max(3, Math.min(20, map.getZoom() + delta));
+    map.setZoom(nextZoom);
+    setZoom(nextZoom);
+  }
 
   useEffect(() => {
     const holder = mapRef.current;
@@ -113,48 +189,92 @@ function AmapView({
     const { map, AMap } = holder;
     overlaysRef.current.forEach((overlay) => map.remove(overlay));
     overlaysRef.current = [];
+    const fitKey = challenge
+      ? `${challenge.id}:${cells.length}`
+      : selectedCenter
+        ? `center:${selectedCenter.lat.toFixed(6)}:${selectedCenter.lng.toFixed(6)}`
+        : "";
+    const shouldFitView = Boolean(fitKey && fitKeyRef.current !== fitKey);
+
     if (challenge) {
       const circle = new AMap.Circle({
         center: [challenge.center_lng, challenge.center_lat],
         radius: challenge.radius_m,
-        strokeColor: "#1f7a68",
-        strokeWeight: 2,
-        strokeOpacity: 0.8,
-        fillColor: "#1f7a68",
-        fillOpacity: 0.08,
+        strokeColor: "#0f766e",
+        strokeWeight: 1.5,
+        strokeOpacity: 0.48,
+        fillColor: "#0f766e",
+        fillOpacity: 0.035,
+        zIndex: 8,
       });
       overlaysRef.current.push(circle);
       map.add(circle);
-      map.setCenter([challenge.center_lng, challenge.center_lat]);
-      map.setZoom(challenge.radius_m > 1000 ? 13 : 15);
+      if (shouldFitView) {
+        map.setCenter([challenge.center_lng, challenge.center_lat]);
+        map.setZoom(challenge.radius_m > 1000 ? 13 : 15);
+      }
     } else if (selectedCenter) {
       const marker = new AMap.Marker({
         position: [selectedCenter.lng, selectedCenter.lat],
       });
       overlaysRef.current.push(marker);
       map.add(marker);
-      map.setCenter([selectedCenter.lng, selectedCenter.lat]);
+      if (shouldFitView) {
+        map.setCenter([selectedCenter.lng, selectedCenter.lat]);
+      }
     }
+    const fitOverlays = [...overlaysRef.current];
     for (const cell of cells) {
-      const marker = new AMap.CircleMarker({
-        center: [cell.lng, cell.lat],
-        radius: mine.has(cell.cell_id) ? 7 : unlocked.has(cell.cell_id) ? 5 : 3,
-        fillColor: mine.has(cell.cell_id)
-          ? "#f59e0b"
-          : unlocked.has(cell.cell_id)
-            ? "#10b981"
-            : "#334155",
-        fillOpacity: unlocked.has(cell.cell_id) || mine.has(cell.cell_id) ? 0.82 : 0.18,
-        strokeWeight: 0,
+      const boundary = safeCellBoundary(cell.cell_id);
+      if (!boundary.length) continue;
+      const polygon = new AMap.Polygon({
+        path: boundary.map(([lat, lng]) => [lng, lat]),
+        ...cellStyle(cell.cell_id, unlocked, mine, currentCellId),
+        cursor: onCellClick ? "pointer" : "default",
       });
-      overlaysRef.current.push(marker);
-      map.add(marker);
+      if (onCellClick) {
+        polygon.on("click", () => onCellClick(cell.cell_id));
+      }
+      overlaysRef.current.push(polygon);
+      fitOverlays.push(polygon);
+      map.add(polygon);
     }
-  }, [challenge, cells, mine, selectedCenter, unlocked]);
+    if (currentPosition) {
+      const marker = new AMap.CircleMarker({
+        center: [currentPosition.lng, currentPosition.lat],
+        radius: currentPosition.mode === "simulator" ? 8 : 7,
+        fillColor: currentPosition.mode === "simulator" ? "#2563eb" : "#ef4444",
+        fillOpacity: 0.95,
+        strokeColor: "#ffffff",
+        strokeWeight: 3,
+        zIndex: 60,
+      });
+      const ring = new AMap.CircleMarker({
+        center: [currentPosition.lng, currentPosition.lat],
+        radius: currentPosition.mode === "simulator" ? 14 : 12,
+        fillColor: currentPosition.mode === "simulator" ? "#2563eb" : "#ef4444",
+        fillOpacity: 0.16,
+        strokeColor: currentPosition.mode === "simulator" ? "#2563eb" : "#ef4444",
+        strokeOpacity: 0.5,
+        strokeWeight: 2,
+        zIndex: 58,
+      });
+      overlaysRef.current.push(ring, marker);
+      map.add([ring, marker]);
+    }
+    if (fitOverlays.length > 1 && map.setFitView && shouldFitView) {
+      map.setFitView(fitOverlays, false, [24, 24, 24, 24], challenge?.radius_m && challenge.radius_m > 1000 ? 13 : 15);
+      fitKeyRef.current = fitKey;
+    } else if (shouldFitView) {
+      fitKeyRef.current = fitKey;
+    }
+  }, [challenge, cells, currentCellId, currentPosition, mapReady, mine, onCellClick, selectedCenter, unlocked]);
 
   return (
     <div className={`mapSurface ${className || ""}`}>
       <div ref={containerRef} className="amapContainer" />
+      <MapZoomControls onZoomIn={() => zoomBy(1)} onZoomOut={() => zoomBy(-1)} />
+      {cells.length > 0 ? <MapLegend /> : null}
       {error ? (
         <div className="mapNotice">
           高德地图加载失败，当前可切换到模拟模式继续测试。{error}
@@ -169,18 +289,21 @@ function MockMap({
   cells = [],
   unlocked = new Set(),
   mine = new Set(),
+  currentPosition,
+  currentCellId,
   selectedCenter,
   onCenterChange,
   onCellClick,
   className,
 }: MapProps) {
   const cellBounds = useMemo(() => bounds(cells), [cells]);
+  const [mockZoom, setMockZoom] = useState(1);
   const visibleCells = cells.slice(0, 800);
   const center = selectedCenter || {
     lat: challenge?.center_lat || 39.9042,
     lng: challenge?.center_lng || 116.4074,
   };
-  const rows = Math.max(1, Math.ceil(Math.sqrt(Math.max(visibleCells.length, 1))));
+  const columns = Math.max(6, Math.ceil(Math.sqrt(Math.max(visibleCells.length, 1))));
 
   return (
     <div
@@ -196,7 +319,17 @@ function MockMap({
         });
       }}
     >
-      <div className="mockGrid" style={{ gridTemplateColumns: `repeat(${rows}, 1fr)` }}>
+      <MapZoomControls
+        onZoomIn={() => setMockZoom((value) => Math.min(1.7, Number((value + 0.15).toFixed(2))))}
+        onZoomOut={() => setMockZoom((value) => Math.max(0.65, Number((value - 0.15).toFixed(2))))}
+      />
+      <div
+        className="mockGrid"
+        style={{
+          gridTemplateColumns: `repeat(${columns}, minmax(20px, 1fr))`,
+          transform: `scale(${mockZoom})`,
+        }}
+      >
         {visibleCells.length ? (
           visibleCells.map((cell) => {
             const mineCell = mine.has(cell.cell_id);
@@ -204,7 +337,7 @@ function MockMap({
             return (
               <button
                 key={cell.cell_id}
-                className={`hex ${unlockedCell ? "hexUnlocked" : ""} ${mineCell ? "hexMine" : ""}`}
+                className={`hex ${unlockedCell ? "hexUnlocked" : ""} ${mineCell ? "hexMine" : ""} ${currentCellId === cell.cell_id ? "hexCurrent" : ""}`}
                 title={cell.cell_id}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -229,6 +362,49 @@ function MockMap({
           ? ` 范围 ${cellBounds.minLat.toFixed(3)}-${cellBounds.maxLat.toFixed(3)}`
           : ""}
       </div>
+      {cells.length > 0 ? <MapLegend /> : null}
+    </div>
+  );
+}
+
+function MapLegend() {
+  return (
+    <div className="mapLegend" aria-label="格子状态">
+      <span>
+        <i className="legendEmpty" />
+        未点亮
+      </span>
+      <span>
+        <i className="legendTeam" />
+        团队
+      </span>
+      <span>
+        <i className="legendMine" />
+        我的
+      </span>
+      <span>
+        <i className="legendCurrent" />
+        当前位置
+      </span>
+    </div>
+  );
+}
+
+function MapZoomControls({
+  onZoomIn,
+  onZoomOut,
+}: {
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+}) {
+  return (
+    <div className="mapZoomControls" aria-label="地图缩放">
+      <button type="button" onClick={onZoomIn} title="放大地图">
+        <Plus size={18} />
+      </button>
+      <button type="button" onClick={onZoomOut} title="缩小地图">
+        <Minus size={18} />
+      </button>
     </div>
   );
 }

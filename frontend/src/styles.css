@@ -412,23 +412,26 @@ button {
 }
 
 .mockMap {
-  padding: 18px;
+  padding: 18px 12px;
 }
 
 .mockGrid {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   height: 100%;
   min-height: 360px;
   place-content: center;
+  transform-origin: center;
+  transition: transform 0.16s ease;
+  width: 100%;
 }
 
 .hex {
   aspect-ratio: 1.1;
-  background: rgba(36, 58, 52, 0.18);
-  border: 0;
+  background: rgba(214, 226, 220, 0.86);
+  border: 1px solid rgba(27, 63, 54, 0.48);
   clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
-  min-width: 15px;
+  min-width: 0;
   transition: 0.15s ease;
 }
 
@@ -440,6 +443,11 @@ button {
 .hexMine {
   background: #f5a524;
   box-shadow: 0 0 14px rgba(245, 165, 36, 0.58);
+}
+
+.hexCurrent {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.75);
 }
 
 .mockEmpty {
@@ -473,10 +481,254 @@ button {
   position: absolute;
 }
 
+.mapLegend {
+  align-items: center;
+  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(203, 216, 210, 0.92);
+  border-radius: 8px;
+  color: #314c45;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 8px;
+  left: 10px;
+  max-width: calc(100% - 20px);
+  padding: 7px 9px;
+  position: absolute;
+  top: 10px;
+  z-index: 2;
+}
+
+.mapZoomControls {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(203, 216, 210, 0.95);
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(20, 46, 39, 0.12);
+  display: grid;
+  overflow: hidden;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 3;
+}
+
+.mapZoomControls button {
+  align-items: center;
+  background: white;
+  border: 0;
+  color: #173f36;
+  display: inline-flex;
+  height: 38px;
+  justify-content: center;
+  padding: 0;
+  width: 38px;
+}
+
+.mapZoomControls button + button {
+  border-top: 1px solid #dce6e1;
+}
+
+.mapZoomControls button:active {
+  background: #e8f3ef;
+}
+
+.mapLegend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.mapLegend i {
+  border-radius: 4px;
+  display: inline-block;
+  height: 12px;
+  width: 12px;
+}
+
+.legendEmpty {
+  background: rgba(248, 251, 249, 0.85);
+  border: 1px solid rgba(39, 73, 66, 0.55);
+}
+
+.legendTeam {
+  background: rgba(16, 185, 129, 0.58);
+  border: 1px solid #087f5b;
+}
+
+.legendMine {
+  background: rgba(245, 158, 11, 0.7);
+  border: 1px solid #b45309;
+}
+
+.legendCurrent {
+  background: #2563eb;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #2563eb;
+}
+
 .challengeLayout {
   margin: 0 auto;
   max-width: 1180px;
   position: relative;
+}
+
+.desktopSimulatorLayout {
+  align-items: start;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(360px, 430px) minmax(280px, 360px);
+  justify-content: center;
+  max-width: 860px;
+}
+
+.phonePreview {
+  background: #101c19;
+  border: 1px solid #0b1512;
+  border-radius: 32px;
+  box-shadow: 0 24px 70px rgba(12, 27, 23, 0.24);
+  overflow: hidden;
+  padding: 10px;
+}
+
+.phoneChrome {
+  align-items: center;
+  color: #d7e6e0;
+  display: flex;
+  gap: 10px;
+  height: 28px;
+  justify-content: center;
+  padding-bottom: 8px;
+}
+
+.phoneChrome span {
+  background: #243933;
+  border-radius: 999px;
+  height: 6px;
+  width: 48px;
+}
+
+.phoneChrome strong {
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.phoneScreen {
+  background: #eef3ee;
+  border-radius: 22px;
+  max-height: calc(100vh - 108px);
+  overflow: auto;
+  padding: 10px;
+}
+
+.phoneScreen .challengeHeader {
+  margin-bottom: 8px;
+}
+
+.phoneScreen .challengeHeader h1 {
+  font-size: 22px;
+  line-height: 1.12;
+}
+
+.phoneScreen .playMap {
+  min-height: 390px;
+}
+
+.phoneScreen .leaderboardPanel {
+  margin-bottom: 0;
+}
+
+.simulatorPanel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  position: sticky;
+  top: 12px;
+}
+
+.simulatorTitle {
+  align-items: flex-start;
+  display: flex;
+  gap: 10px;
+}
+
+.simulatorTitle > div {
+  display: grid;
+  gap: 3px;
+}
+
+.simulatorTitle span,
+.simulatorPanel p,
+.simulatorStats span,
+.simulatorStatus {
+  color: #61746e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.simulatorStats {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.simulatorStats div {
+  background: #f8fbf9;
+  border: 1px solid #d8e3de;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.simulatorStats strong {
+  display: block;
+  font-size: 20px;
+}
+
+.simulatorStatus {
+  background: #edf7f3;
+  border: 1px solid #c9e7dd;
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+}
+
+.simulatorStatus code {
+  overflow-wrap: anywhere;
+}
+
+.dpad {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 54px);
+  justify-content: center;
+}
+
+.dpad .iconButton {
+  aspect-ratio: 1;
+  min-height: 54px;
+  padding: 0;
+}
+
+.dpad .iconButton:first-child,
+.dpad .iconButton:last-child {
+  grid-column: 2;
+}
+
+.dpadHome {
+  background: #17453b;
+  color: white;
+}
+
+.simulatorActions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.simulatorPanel p {
+  margin: 0;
 }
 
 .challengeHeader {
@@ -691,6 +943,12 @@ code {
   .creatorMap,
   .playMap {
     min-height: min(58vh, 520px);
+  }
+
+  .mapLegend {
+    font-size: 11px;
+    gap: 6px;
+    padding: 6px 8px;
   }
 
   .creatorMap {

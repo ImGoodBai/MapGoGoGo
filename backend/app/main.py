@@ -496,7 +496,13 @@ def submit_position(
         ).fetchone()
         if not exists:
             record_event(conn, challenge_id, current["id"], "outside_area", payload)
-            return {"accepted": False, "reason": "outside_area", "cell_id": cell_id}
+            return {
+                "accepted": False,
+                "reason": "outside_area",
+                "cell_id": cell_id,
+                "map_lat": map_lat,
+                "map_lng": map_lng,
+            }
 
         cur = conn.execute(
             """

@@ -1,9 +1,14 @@
 import {
   Activity,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   BarChart3,
   Compass,
   Copy,
   Flag,
+  Home,
   LocateFixed,
   MapPin,
   Pause,
@@ -11,11 +16,14 @@ import {
   Plus,
   Radio,
   RotateCcw,
+  Smartphone,
   Trophy,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cellToLatLng, gridDisk, latLngToCell } from "h3-js";
 import { api } from "./api";
 import { ChallengeMap, loadAmap } from "./maps";
+import type { MapPosition } from "./maps";
 import type {
   AppConfig,
   Challenge,
@@ -42,6 +50,8 @@ type PlaceSuggestion = {
   lng: number;
 };
 
+type SimDirection = "north" | "south" | "west" | "east";
+
 const defaultPlace: SelectedPlace = {
   name: "",
   lat: 39.9042,
@@ -62,6 +72,74 @@ function isMobile() {
     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (window.matchMedia?.("(max-width: 860px)").matches && navigator.maxTouchPoints > 0)
   );
+}
+
+function isDesktopSimulatorLayout() {
+  return Boolean(
+    window.matchMedia?.("(min-width: 960px)").matches && navigator.maxTouchPoints === 0
+  );
+}
+
+function cellPoint(cellId: string) {
+  try {
+    const [lat, lng] = cellToLatLng(cellId);
+    return { lat, lng };
+  } catch {
+    return null;
+  }
+}
+
+function initialCellForChallenge(challenge: Challenge, cells: ChallengeCell[]) {
+  if (cells.length === 0) return "";
+  const cellIds = new Set(cells.map((cell) => cell.cell_id));
+  try {
+    const centerCell = latLngToCell(
+      challenge.center_lat,
+      challenge.center_lng,
+      challenge.h3_resolution
+    );
+    if (cellIds.has(centerCell)) return centerCell;
+  } catch {
+    // Fall back to nearest stored cell below.
+  }
+  return cells.reduce((best, cell) => {
+    const bestScore =
+      (best.lat - challenge.center_lat) ** 2 + (best.lng - challenge.center_lng) ** 2;
+    const score =
+      (cell.lat - challenge.center_lat) ** 2 + (cell.lng - challenge.center_lng) ** 2;
+    return score < bestScore ? cell : best;
+  }, cells[0]).cell_id;
+}
+
+function neighborInDirection(
+  currentCellId: string,
+  direction: SimDirection,
+  allowedCells: Set<string>
+) {
+  const current = cellPoint(currentCellId);
+  if (!current) return null;
+  const candidates = gridDisk(currentCellId, 1)
+    .filter((cellId) => cellId !== currentCellId && allowedCells.has(cellId))
+    .map((cellId) => {
+      const point = cellPoint(cellId);
+      if (!point) return null;
+      return {
+        cellId,
+        deltaLat: point.lat - current.lat,
+        deltaLng: point.lng - current.lng,
+      };
+    })
+    .filter(Boolean) as { cellId: string; deltaLat: number; deltaLng: number }[];
+  if (candidates.length === 0) return null;
+
+  const scored = candidates.map((item) => {
+    if (direction === "north") return { ...item, score: item.deltaLat };
+    if (direction === "south") return { ...item, score: -item.deltaLat };
+    if (direction === "east") return { ...item, score: item.deltaLng };
+    return { ...item, score: -item.deltaLng };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0]?.score > 0 ? scored[0].cellId : null;
 }
 
 export function App() {
@@ -129,7 +207,7 @@ export function App() {
       </header>
 
       {error ? <div className="banner errorBanner">{error}</div> : null}
-      {!config?.has_amap ? (
+      {config && !config.has_amap ? (
         <div className="banner">
           高德 Key 未配置，当前使用模拟地图模式。业务流程可完整测试，真实地图需配置
           <code>AMAP_KEY</code> 和 <code>AMAP_SECURITY_CODE</code>。
@@ -526,7 +604,34 @@ function ChallengeView({
   const [tracking, setTracking] = useState(false);
   const [message, setMessage] = useState("准备开始。保持页面打开，走动后会点亮格子。");
   const [permissionHint, setPermissionHint] = useState("");
+  const [gpsPosition, setGpsPosition] = useState<MapPosition | null>(null);
+  const [gpsCellId, setGpsCellId] = useState<string | null>(null);
+  const [desktopMode, setDesktopMode] = useState(() => isDesktopSimulatorLayout());
+  const [simCellId, setSimCellId] = useState("");
+  const [simMine, setSimMine] = useState<Set<string>>(new Set());
+  const [simMessage, setSimMessage] = useState("方向键每次移动一个真实 H3 格子。");
   const watchRef = useRef<number | null>(null);
+  const cellIdSet = useMemo(() => new Set(cells.map((cell) => cell.cell_id)), [cells]);
+  const simInitialCellId = useMemo(
+    () => (challenge ? initialCellForChallenge(challenge, cells) : ""),
+    [challenge, cells]
+  );
+  const visibleMine = useMemo(() => {
+    if (!desktopMode) return mine;
+    return simMine;
+  }, [desktopMode, mine, simMine]);
+  const simulatorPosition = useMemo<MapPosition | null>(() => {
+    if (!desktopMode || !simCellId) return null;
+    const point = cellPoint(simCellId);
+    if (!point) return null;
+    return {
+      ...point,
+      mode: "simulator",
+      label: "本地模拟位置",
+    };
+  }, [desktopMode, simCellId]);
+  const mapPosition = simulatorPosition || gpsPosition;
+  const mapCellId = simulatorPosition ? simCellId : gpsCellId;
 
   async function load() {
     const [detail, board] = await Promise.all([
@@ -546,6 +651,30 @@ function ChallengeView({
       if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
     };
   }, [challengeId]);
+
+  useEffect(() => {
+    setGpsPosition(null);
+    setGpsCellId(null);
+    setSimCellId("");
+    setSimMine(new Set());
+    setSimMessage("方向键每次移动一个真实 H3 格子。");
+  }, [challengeId]);
+
+  useEffect(() => {
+    const updateDesktopMode = () => setDesktopMode(isDesktopSimulatorLayout());
+    window.addEventListener("resize", updateDesktopMode);
+    return () => window.removeEventListener("resize", updateDesktopMode);
+  }, []);
+
+  useEffect(() => {
+    if (!simInitialCellId) return;
+    setSimCellId((prev) => (prev && cellIdSet.has(prev) ? prev : simInitialCellId));
+    setSimMine((prev) => {
+      const kept = [...prev].filter((cellId) => cellIdSet.has(cellId));
+      if (kept.length > 0) return new Set(kept);
+      return new Set([simInitialCellId]);
+    });
+  }, [cellIdSet, simInitialCellId]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -628,6 +757,17 @@ function ChallengeView({
           accuracy_m: accuracy,
           speed_mps: speed ?? undefined,
         });
+        if (result.map_lat != null && result.map_lng != null) {
+          setGpsPosition({
+            lat: result.map_lat,
+            lng: result.map_lng,
+            mode: "gps",
+            label: "GPS 当前位置",
+          });
+        }
+        if (result.cell_id) {
+          setGpsCellId(result.cell_id);
+        }
         if (result.accepted && result.cell_id) {
           setUnlocked((prev) => new Set(prev).add(result.cell_id!));
           setMine((prev) => new Set(prev).add(result.cell_id!));
@@ -665,6 +805,47 @@ function ChallengeView({
     setMessage("已暂停点亮。");
   }
 
+  function resetSimulator(clearProgress = false) {
+    if (!simInitialCellId) {
+      setSimMessage("当前挑战还没有格子，无法模拟。");
+      return;
+    }
+    setGpsPosition(null);
+    setGpsCellId(null);
+    setSimCellId(simInitialCellId);
+    if (clearProgress) {
+      setSimMine(new Set([simInitialCellId]));
+    } else {
+      setSimMine((prev) => new Set(prev).add(simInitialCellId));
+    }
+    setSimMessage(clearProgress ? "已回到原点，并清空本地模拟轨迹。" : "已回到挑战中心格。");
+  }
+
+  function moveSimulator(direction: SimDirection) {
+    if (!simCellId) {
+      resetSimulator();
+      return;
+    }
+    const next = neighborInDirection(simCellId, direction, cellIdSet);
+    if (!next) {
+      setSimMessage("已经到挑战边界，这个方向没有可走的格子。");
+      return;
+    }
+    setGpsPosition(null);
+    setGpsCellId(null);
+    setSimCellId(next);
+    setSimMine((prev) => new Set(prev).add(next));
+    const directionText =
+      direction === "north"
+        ? "上"
+        : direction === "south"
+          ? "下"
+          : direction === "west"
+            ? "左"
+            : "右";
+    setSimMessage(`已向${directionText}走 1 格，本地模拟点亮 ${simMine.size + (simMine.has(next) ? 0 : 1)} 格。`);
+  }
+
   function copyLink() {
     const url = `${window.location.origin}${window.location.pathname}?challenge=${challengeId}`;
     navigator.clipboard?.writeText(url);
@@ -675,8 +856,10 @@ function ChallengeView({
     return <section className="panel heroPanel">正在打开挑战...</section>;
   }
 
-  return (
-    <section className="challengeLayout">
+  const mineStatCount = desktopMode ? visibleMine.size : mine.size;
+  const mineStatLabel = desktopMode ? "预览点亮" : "我的点亮";
+  const challengeBody = (
+    <>
       <div className="challengeHeader">
         <div>
           <span className="eyebrow">{challenge.place_name}</span>
@@ -691,7 +874,9 @@ function ChallengeView({
         challenge={challenge}
         cells={cells}
         unlocked={unlocked}
-        mine={mine}
+        mine={visibleMine}
+        currentPosition={mapPosition}
+        currentCellId={mapCellId}
         className="playMap"
       />
       <div className="playHud">
@@ -700,8 +885,8 @@ function ChallengeView({
           <span>团队进度</span>
         </div>
         <div className="statBlock">
-          <strong>{mine.size}</strong>
-          <span>我的点亮</span>
+          <strong>{mineStatCount}</strong>
+          <span>{mineStatLabel}</span>
         </div>
         <div className="statBlock">
           <strong>{challenge.stats.participant_count}</strong>
@@ -737,7 +922,118 @@ function ChallengeView({
         </div>
       </div>
       <Leaderboard rows={leaderboard} participantId={participant?.id} />
+    </>
+  );
+
+  return (
+    <section className={`challengeLayout ${desktopMode ? "desktopSimulatorLayout" : ""}`}>
+      {desktopMode ? (
+        <>
+          <div className="phonePreview">
+            <div className="phoneChrome">
+              <span />
+              <strong>手机预览</strong>
+            </div>
+            <div className="phoneScreen">{challengeBody}</div>
+          </div>
+          <DesktopSimulatorPanel
+            challenge={challenge}
+            cells={cells}
+            simCellId={simCellId}
+            simMineCount={simMine.size}
+            message={simMessage}
+            onMove={moveSimulator}
+            onReset={() => resetSimulator(false)}
+            onClear={() => resetSimulator(true)}
+            onCopy={copyLink}
+          />
+        </>
+      ) : (
+        challengeBody
+      )}
     </section>
+  );
+}
+
+function DesktopSimulatorPanel({
+  challenge,
+  cells,
+  simCellId,
+  simMineCount,
+  message,
+  onMove,
+  onReset,
+  onClear,
+  onCopy,
+}: {
+  challenge: Challenge;
+  cells: ChallengeCell[];
+  simCellId: string;
+  simMineCount: number;
+  message: string;
+  onMove: (direction: SimDirection) => void;
+  onReset: () => void;
+  onClear: () => void;
+  onCopy: () => void;
+}) {
+  return (
+    <aside className="panel simulatorPanel">
+      <div className="simulatorTitle">
+        <Smartphone size={19} />
+        <div>
+          <strong>桌面测试器</strong>
+          <span>本地模拟，不进入排行榜。</span>
+        </div>
+      </div>
+      <div className="simulatorStats">
+        <div>
+          <strong>{cells.length}</strong>
+          <span>总格子</span>
+        </div>
+        <div>
+          <strong>{simMineCount}</strong>
+          <span>预览点亮</span>
+        </div>
+        <div>
+          <strong>{pct(challenge.stats.progress)}</strong>
+          <span>真实进度</span>
+        </div>
+      </div>
+      <div className="simulatorStatus">
+        <span>{message}</span>
+        <code>{simCellId || "未进入格子"}</code>
+      </div>
+      <div className="dpad" aria-label="模拟移动方向">
+        <button className="iconButton" onClick={() => onMove("north")} title="向上走一格">
+          <ArrowUp size={20} />
+        </button>
+        <button className="iconButton" onClick={() => onMove("west")} title="向左走一格">
+          <ArrowLeft size={20} />
+        </button>
+        <button className="iconButton dpadHome" onClick={onReset} title="回到中心格">
+          <Home size={20} />
+        </button>
+        <button className="iconButton" onClick={() => onMove("east")} title="向右走一格">
+          <ArrowRight size={20} />
+        </button>
+        <button className="iconButton" onClick={() => onMove("south")} title="向下走一格">
+          <ArrowDown size={20} />
+        </button>
+      </div>
+      <div className="simulatorActions">
+        <button className="secondaryButton" onClick={onClear}>
+          <RotateCcw size={18} />
+          清空预览
+        </button>
+        <button className="secondaryButton" onClick={onCopy}>
+          <Copy size={18} />
+          复制链接
+        </button>
+      </div>
+      <p>
+        手机真实点亮仍使用 GPS；电脑方向键只验证格子边界、点亮反馈和页面布局。
+      </p>
+    </aside>
   );
 }
 
