@@ -95,15 +95,19 @@ function safeLatLngToCell(lat: number, lng: number, resolution: number) {
 function moveByMeters(
   point: { lat: number; lng: number },
   direction: SimDirection,
-  meters: number
+  meters: number,
+  rotationDeg = 0
 ) {
   const jitter = Math.min(3, meters * 0.08);
   const jitterNorth = (Math.random() * 2 - 1) * jitter;
   const jitterEast = (Math.random() * 2 - 1) * jitter;
+  const screenNorth = direction === "north" ? meters : direction === "south" ? -meters : 0;
+  const screenEast = direction === "east" ? meters : direction === "west" ? -meters : 0;
+  const rotationRad = (rotationDeg * Math.PI) / 180;
   const northMeters =
-    (direction === "north" ? meters : direction === "south" ? -meters : 0) + jitterNorth;
+    screenNorth * Math.cos(rotationRad) + screenEast * Math.sin(rotationRad) + jitterNorth;
   const eastMeters =
-    (direction === "east" ? meters : direction === "west" ? -meters : 0) + jitterEast;
+    screenEast * Math.cos(rotationRad) - screenNorth * Math.sin(rotationRad) + jitterEast;
   const lat = point.lat + (northMeters / earthRadiusM) * (180 / Math.PI);
   const lng =
     point.lng +
@@ -587,6 +591,7 @@ function ChallengeView({
   const [simPosition, setSimPosition] = useState<{ lat: number; lng: number } | null>(null);
   const [simMine, setSimMine] = useState<Set<string>>(new Set());
   const [simStepM, setSimStepM] = useState(30);
+  const [mapRotationDeg, setMapRotationDeg] = useState(0);
   const [simMessage, setSimMessage] = useState("每步按经纬度移动，默认 30 米。");
   const watchRef = useRef<number | null>(null);
   const cellIdSet = useMemo(() => new Set(cells.map((cell) => cell.cell_id)), [cells]);
@@ -637,6 +642,7 @@ function ChallengeView({
     setActivePanel(null);
     setSimPosition(null);
     setSimMine(new Set());
+    setMapRotationDeg(0);
     setSimMessage("每步按经纬度移动，默认 30 米。");
   }, [challengeId]);
 
@@ -831,7 +837,7 @@ function ChallengeView({
       resetSimulator();
     }
     const step = Math.max(1, Math.min(500, Math.round(simStepM || 30)));
-    const next = moveByMeters(current, direction, step);
+    const next = moveByMeters(current, direction, step, mapRotationDeg);
     const nextCellId = safeLatLngToCell(next.lat, next.lng, challenge.h3_resolution);
     const inside = Boolean(nextCellId && cellIdSet.has(nextCellId));
     setGpsPosition(null);
@@ -889,6 +895,7 @@ function ChallengeView({
         mine={visibleMine}
         currentPosition={mapPosition}
         currentCellId={mapCellId}
+        rotationDeg={mapRotationDeg}
         className="playMap"
       />
       <div className="playTopBar">
@@ -1024,9 +1031,11 @@ function ChallengeView({
             simCellInside={simCellInside}
             simMineCount={simMine.size}
             stepM={simStepM}
+            rotationDeg={mapRotationDeg}
             message={simMessage}
             onMove={moveSimulator}
             onStepChange={setSimStepM}
+            onRotationChange={setMapRotationDeg}
             onReset={() => resetSimulator(false)}
             onClear={() => resetSimulator(true)}
             onCopy={copyLink}
@@ -1047,9 +1056,11 @@ function DesktopSimulatorPanel({
   simCellInside,
   simMineCount,
   stepM,
+  rotationDeg,
   message,
   onMove,
   onStepChange,
+  onRotationChange,
   onReset,
   onClear,
   onCopy,
@@ -1061,9 +1072,11 @@ function DesktopSimulatorPanel({
   simCellInside: boolean;
   simMineCount: number;
   stepM: number;
+  rotationDeg: number;
   message: string;
   onMove: (direction: SimDirection) => void;
   onStepChange: (meters: number) => void;
+  onRotationChange: (degrees: number) => void;
   onReset: () => void;
   onClear: () => void;
   onCopy: () => void;
@@ -1107,6 +1120,20 @@ function DesktopSimulatorPanel({
             onChange={(event) => onStepChange(Number(event.target.value))}
           />
           米
+        </span>
+      </label>
+      <label className="simStepField">
+        地图旋转
+        <span>
+          <input
+            type="number"
+            min={-180}
+            max={180}
+            step={1}
+            value={rotationDeg}
+            onChange={(event) => onRotationChange(Number(event.target.value))}
+          />
+          度
         </span>
       </label>
       <div className="simPositionReadout">

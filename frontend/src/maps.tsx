@@ -21,6 +21,7 @@ type MapProps = {
   currentCellId?: string | null;
   selectedCenter?: { lat: number; lng: number };
   selectedRadiusM?: number;
+  rotationDeg?: number;
   onCenterChange?: (center: { lat: number; lng: number }) => void;
   onCellClick?: (cellId: string) => void;
   className?: string;
@@ -93,21 +94,21 @@ function cellStyle(
   const currentCell = currentCellId === cellId;
   if (mine.has(cellId)) {
     return {
-      fillColor: "#ffffff",
-      fillOpacity: currentCell ? 0.04 : 0,
+      fillColor: "#f59e0b",
+      fillOpacity: currentCell ? 0.48 : 0.38,
       strokeColor: "#2563eb",
-      strokeOpacity: currentCell ? 0.78 : 0,
-      strokeWeight: currentCell ? 2 : 0,
+      strokeOpacity: currentCell ? 0.78 : 0.1,
+      strokeWeight: currentCell ? 2 : 0.6,
       zIndex: currentCell ? 50 : 32,
     };
   }
   if (unlocked.has(cellId)) {
     return {
-      fillColor: "#ffffff",
-      fillOpacity: currentCell ? 0.04 : 0,
+      fillColor: "#f59e0b",
+      fillOpacity: currentCell ? 0.46 : 0.3,
       strokeColor: "#2563eb",
-      strokeOpacity: currentCell ? 0.78 : 0,
-      strokeWeight: currentCell ? 2 : 0,
+      strokeOpacity: currentCell ? 0.78 : 0.08,
+      strokeWeight: currentCell ? 2 : 0.5,
       zIndex: currentCell ? 50 : 28,
     };
   }
@@ -119,6 +120,10 @@ function cellStyle(
     strokeWeight: currentCell ? 2 : 0,
     zIndex: currentCell ? 50 : 20,
   };
+}
+
+function normalizeRotation(value = 0) {
+  return ((value % 360) + 360) % 360;
 }
 
 export function ChallengeMap(props: MapProps) {
@@ -138,6 +143,7 @@ function AmapView({
   currentCellId,
   selectedCenter,
   selectedRadiusM,
+  rotationDeg = 0,
   onCenterChange,
   onCellClick,
   className,
@@ -162,6 +168,8 @@ function AmapView({
         const map = new AMap.Map(containerRef.current, {
           zoom,
           center,
+          rotation: normalizeRotation(rotationDeg),
+          rotateEnable: true,
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
@@ -183,6 +191,12 @@ function AmapView({
     map.setZoom(nextZoom);
     setZoom(nextZoom);
   }
+
+  useEffect(() => {
+    const holder = mapRef.current;
+    if (!holder) return;
+    holder.map.setRotation?.(normalizeRotation(rotationDeg), true);
+  }, [mapReady, rotationDeg]);
 
   useEffect(() => {
     const holder = mapRef.current;
@@ -315,6 +329,7 @@ function MockMap({
   currentCellId,
   selectedCenter,
   selectedRadiusM,
+  rotationDeg = 0,
   onCenterChange,
   onCellClick,
   className,
@@ -350,7 +365,7 @@ function MockMap({
         className="mockGrid"
         style={{
           gridTemplateColumns: `repeat(${columns}, minmax(20px, 1fr))`,
-          transform: `scale(${mockZoom})`,
+          transform: `scale(${mockZoom}) rotate(${rotationDeg}deg)`,
         }}
       >
         {visibleCells.length ? (
